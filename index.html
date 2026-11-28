@@ -49,7 +49,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <body>
 <header>
 <h1>EL JEFE</h1>
-<button class="secondary" id="logoutBtn" onclick="logout()" hidden>Log out</button>
+<div><button class="secondary" id="shareBtn" type="button" onclick="sharePlatform()">↗ Share EL JEFE</button><button class="secondary" id="logoutBtn" onclick="logout()" hidden>Log out</button></div>
 </header>
 <main>
 <div id="authPanel" class="panel">
@@ -84,6 +84,15 @@ let activeUserIds=new Set();
 let feedTopic="";
 
 function say(message){document.getElementById("message").textContent=message;}
+
+async function sharePlatform(){
+ const shareData={title:"EL JEFE",text:"Join EL JEFE — everybody has a voice. You don't have to agree with everybody, but everybody deserves a voice.",url:"https://whiteyancy.github.io/el-jefe-social/"};
+ try{
+  if(navigator.share){await navigator.share(shareData);say("Thanks for sharing EL JEFE! 👑");return;}
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(shareData.url);say("EL JEFE link copied! Send it to your people. 💜");return;}
+  window.prompt("Copy this link to share EL JEFE:",shareData.url);
+ }catch(error){if(error&&error.name==="AbortError")return;say("Couldn't open sharing. You can copy this link: "+shareData.url);}
+}
 
 function startPresence(){
  if(!currentUser||presenceChannel)return;
