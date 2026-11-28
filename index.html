@@ -35,6 +35,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .member{border-top:1px solid #49305f;padding:12px 0}.active-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c58aff;box-shadow:0 0 6px #c58aff,0 0 13px #9b54dc;vertical-align:middle;margin-right:7px;animation:jeffePulse 1.8s ease-in-out infinite}.active-label{font-size:12px;color:#d8b5ff;margin-left:8px}@keyframes jeffePulse{0%,100%{opacity:.65;box-shadow:0 0 5px #c58aff}50%{opacity:1;box-shadow:0 0 8px #c58aff,0 0 17px #9b54dc}}
 .message-bubble{padding:10px 12px;border-radius:16px;margin:8px 0;overflow-wrap:anywhere;color:#fff;max-width:88%}.message-mine{background:#8b35d6;margin-left:12%;border-bottom-right-radius:5px}.message-theirs{background:#542477;margin-right:12%;border-bottom-left-radius:5px}
 .reaction-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.reaction-button{background:#30213f;border:1px solid #65418a;padding:8px 10px;font-size:15px;margin:0}.reaction-button.reaction-selected{background:#65418a;border-color:#d5a5ff;box-shadow:0 0 8px #9b54dc}
+.message-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.message-reaction-button{background:rgba(20,10,30,.45);border:1px solid #a77acb;border-radius:16px;padding:4px 8px;font-size:13px;margin:0}.message-reaction-button.reaction-selected{background:#a45be0;border-color:#f0d7ff}
 
 .filter-preview{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:#09060e;margin:10px 0}
 .filter-presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -611,6 +612,25 @@ async function loadMessageStreak(){
  title.textContent="Private conversation with "+activeConversationName+(days>0?" · 🔥 "+days+" day"+(days===1?"":"s"):" · Start a streak by texting each other daily");
 }
 
+const MESSAGE_REACTIONS=["💜","🖕🏾","💪🏾","😂","🥺","👎","👎🏻","👎🏼","👎🏽","👎🏾","👎🏿"];
+
+async function toggleMessageReaction(messageId,reaction){
+ const {data:existing,error:readError}=await db.from("message_reactions").select("reaction").eq("message_id",messageId).eq("user_id",currentUser.id).maybeSingle();
+ if(readError){say("Couldn't load message reaction: "+readError.message);return;}
+ if(existing&&existing.reaction===reaction){
+  const {error}=await db.from("message_reactions").delete().eq("message_id",messageId).eq("user_id",currentUser.id);
+  if(error){say("Couldn't remove reaction: "+error.message);return;}
+ }else{
+  if(existing){
+   const {error}=await db.from("message_reactions").delete().eq("message_id",messageId).eq("user_id",currentUser.id);
+   if(error){say("Couldn't change reaction: "+error.message);return;}
+  }
+  const {error}=await db.from("message_reactions").insert({message_id:messageId,user_id:currentUser.id,reaction});
+  if(error){say("Couldn't save reaction: "+error.message);return;}
+ }
+ await loadConversation();
+}
+
 async function loadConversation(){
  if(!activeConversationId||!currentUser)return;
  loadMessageStreak();
@@ -621,6 +641,9 @@ async function loadConversation(){
  if(error){box.textContent="Couldn't load messages: "+error.message;return;}
  box.replaceChildren();
  if(!rows||!rows.length){box.textContent="No messages yet. Say what's up!";return;}
+ const messageIds=rows.map(m=>m.id);
+ const {data:reactionRows,error:reactionError}=await db.from("message_reactions").select("message_id,user_id,reaction").in("message_id",messageIds);
+ if(reactionError){box.textContent="Couldn't load message reactions: "+reactionError.message+" — run the message-reactions setup SQL.";return;}
  for(const msg of rows){
   if(msg.disappear_after==="open_once"&&msg.recipient_id===currentUser.id&&!msg.opened_at){
    const {data:opened,error:openError}=await db.rpc("open_once_message",{p_message_id:msg.id});
@@ -629,13 +652,28 @@ async function loadConversation(){
    bubble.textContent=String(opened??"");box.append(bubble);
    continue;
   }
+  const mine=msg.sender_id===currentUser.id;
   const bubble=document.createElement("div");
-  bubble.className="message-bubble "+(msg.sender_id===currentUser.id?"message-mine":"message-theirs");
+  bubble.className="message-bubble "+(mine?"message-mine":"message-theirs");
   const body=document.createElement("div");body.textContent=msg.content;
   const meta=document.createElement("div");meta.className="small";
   const timerLabels={open_once:"Open once","24_hours":"24 hours","7_days":"7 days",forever:"Never"};
-  meta.textContent=(msg.sender_id===currentUser.id?"You":"Them")+" · "+new Date(msg.created_at).toLocaleString()+" · "+(timerLabels[msg.disappear_after]||"");
-  bubble.append(body,meta);box.append(bubble);
+  meta.textContent=(mine?"You":"Them")+" · "+new Date(msg.created_at).toLocaleString()+" · "+(timerLabels[msg.disappear_after]||"");
+  bubble.append(body,meta);
+  const mineReaction=(reactionRows||[]).find(r=>r.message_id===msg.id&&r.user_id===currentUser.id);
+  const reactionBar=document.createElement("div");reactionBar.className="message-reaction-bar";
+  MESSAGE_REACTIONS.forEach(emoji=>{
+   const count=(reactionRows||[]).filter(r=>r.message_id===msg.id&&r.reaction===emoji).length;
+   const selected=mineReaction?.reaction===emoji;
+   const btn=document.createElement("button");btn.type="button";
+   btn.className="message-reaction-button"+(selected?" reaction-selected":"");
+   btn.textContent=count?emoji+" "+count:emoji;
+   btn.title=selected?"Remove your reaction":"React with "+emoji;
+   btn.setAttribute("aria-pressed",String(!!selected));
+   btn.onclick=()=>toggleMessageReaction(msg.id,emoji);
+   reactionBar.append(btn);
+  });
+  bubble.append(reactionBar);box.append(bubble);
  }
  box.scrollTop=box.scrollHeight;
 }
