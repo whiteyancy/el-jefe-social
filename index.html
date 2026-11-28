@@ -570,15 +570,25 @@ function closeConversation(){
 async function openConversation(userId,name){
  activeConversationId=userId;
  activeConversationName=name;
- document.getElementById("conversationTitle").textContent="Private conversation with "+name;
+ document.getElementById("conversationTitle").textContent="Private conversation with "+name+" · 🔥 Checking streak...";
  document.getElementById("messagesPanel").scrollIntoView({behavior:"smooth",block:"start"});
  if(conversationRefresh)clearInterval(conversationRefresh);
  await loadConversation();
  conversationRefresh=setInterval(()=>{if(activeConversationId)loadConversation();},8000);
 }
 
+async function loadMessageStreak(){
+ if(!activeConversationId||!currentUser)return;
+ const title=document.getElementById("conversationTitle");
+ const {data,error}=await db.rpc("get_message_streak",{p_other_user_id:activeConversationId});
+ if(error){title.textContent="Private conversation with "+activeConversationName;return;}
+ const days=Number(data)||0;
+ title.textContent="Private conversation with "+activeConversationName+(days>0?" · 🔥 "+days+" day"+(days===1?"":"s"):" · Start a streak by texting each other daily");
+}
+
 async function loadConversation(){
  if(!activeConversationId||!currentUser)return;
+ loadMessageStreak();
  const box=document.getElementById("conversation");
  const {data:rows,error}=await db.from("messages").select("id,sender_id,recipient_id,content,disappear_after,created_at,opened_at,expires_at")
  .or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+activeConversationId+"),and(sender_id.eq."+activeConversationId+",recipient_id.eq."+currentUser.id+")")
@@ -613,6 +623,8 @@ async function sendMessage(){
  if(!content){say("Write a message first.");return;}
  const {error}=await db.rpc("send_message",{p_recipient_id:activeConversationId,p_content:content,p_disappear_after:disappearAfter});
  if(error){say("Message couldn't be sent: "+error.message);return;}
+ const {error:streakError}=await db.rpc("record_message_activity",{p_other_user_id:activeConversationId});
+ if(streakError){say("Message sent, but streak update needs setup: "+streakError.message);}
  input.value="";
  say("Private message sent.");
  await loadConversation();
