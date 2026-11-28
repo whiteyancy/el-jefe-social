@@ -35,6 +35,14 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .member{border-top:1px solid #49305f;padding:12px 0}.active-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c58aff;box-shadow:0 0 6px #c58aff,0 0 13px #9b54dc;vertical-align:middle;margin-right:7px;animation:jeffePulse 1.8s ease-in-out infinite}.active-label{font-size:12px;color:#d8b5ff;margin-left:8px}@keyframes jeffePulse{0%,100%{opacity:.65;box-shadow:0 0 5px #c58aff}50%{opacity:1;box-shadow:0 0 8px #c58aff,0 0 17px #9b54dc}}
 .message-bubble{padding:10px 12px;border-radius:12px;background:#30213f;margin:8px 0;overflow-wrap:anywhere}.message-mine{background:#49305f;margin-left:12%}.message-theirs{margin-right:12%}
 .reaction-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.reaction-button{background:#30213f;border:1px solid #65418a;padding:8px 10px;font-size:15px;margin:0}.reaction-button.reaction-selected{background:#65418a;border-color:#d5a5ff;box-shadow:0 0 8px #9b54dc}
+
+.filter-preview{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:#09060e;margin:10px 0}
+.filter-presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.filter-presets button{font-size:12px;padding:9px 10px;margin:0}
+.filter-presets button.selected{outline:2px solid #e4c4ff;background:#6d329e}
+.filter-adjust{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin:10px 0}
+.filter-adjust label{font-size:13px;color:#d8c5e8}
+.filter-adjust input{grid-column:1/-1;margin:0;padding:0;accent-color:#b77aff}
 </style>
 </head>
 <body>
@@ -56,7 +64,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <section id="app" class="hidden">
 <div id="homePage" class="page active"><h2 class="page-heading">Home 👑</h2><h3>Community Feed</h3><div id="feed"></div></div>
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
-<div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><button onclick="createPost()">Publish post</button></div></div>
+<div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
 <div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div class="panel" id="messagesPanel"><p class="small" id="conversationTitle">Choose Message beside a member to start a private conversation.</p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><button class="secondary" onclick="closeConversation()">Close conversation</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
 <div id="profilePage" class="page"><h2 class="page-heading">My Profile 👑</h2><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="searchPage" onclick="showPage('searchPage',this)">🔎<br>Search</button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
@@ -220,6 +228,93 @@ async function uploadAvatar(){
  loadFeed();
 }
 
+
+const MEDIA_FILTERS = {
+ "Original":"none",
+ "B&W":"grayscale(1)",
+ "Sepia":"sepia(.85)",
+ "Vintage":"sepia(.35) contrast(.9) saturate(.8)",
+ "Golden hour":"sepia(.25) saturate(1.35) brightness(1.08)",
+ "Soft glow":"brightness(1.12) contrast(.9) saturate(1.08)",
+ "Dreamy":"brightness(1.12) contrast(.82) saturate(1.12)",
+ "Cinematic":"contrast(1.2) saturate(.82)",
+ "Warm":"sepia(.18) saturate(1.2)",
+ "Cool":"hue-rotate(12deg) saturate(.9)",
+ "Vibrant":"saturate(1.65) contrast(1.08)",
+ "Faded":"contrast(.82) saturate(.72) brightness(1.08)",
+ "Portrait":"contrast(1.05) saturate(1.12) brightness(1.04)",
+ "Beauty":"brightness(1.08) contrast(.92) saturate(1.08)"
+};
+let selectedMediaFilter="Original";
+let mediaPreviewUrl=null;
+function currentFilterCss(){
+ const b=Number(document.getElementById("filterBrightness")?.value||100);
+ const c=Number(document.getElementById("filterContrast")?.value||100);
+ const s=Number(document.getElementById("filterSaturation")?.value||100);
+ const preset=MEDIA_FILTERS[selectedMediaFilter]||"none";
+ return (preset==="none"?"":preset+" ")+`brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+}
+function updateFilterPreview(){
+ const preview=document.querySelector("#filterPreviewWrap .filter-preview");
+ if(preview)preview.style.filter=currentFilterCss();
+ ["Brightness","Contrast","Saturation"].forEach((name)=>{
+  const el=document.getElementById("filter"+name);
+  const out=document.getElementById(name.toLowerCase()+"Value");
+  if(el&&out)out.textContent=el.value+"%";
+ });
+ document.querySelectorAll("#filterPresets button").forEach(btn=>btn.classList.toggle("selected",btn.dataset.filter===selectedMediaFilter));
+}
+function buildFilterEditor(){
+ const host=document.getElementById("filterPresets");
+ if(!host||host.dataset.ready)return;
+ Object.keys(MEDIA_FILTERS).forEach(name=>{
+  const btn=document.createElement("button");btn.type="button";btn.className="secondary";btn.textContent=name;btn.dataset.filter=name;
+  btn.onclick=()=>{selectedMediaFilter=name;updateFilterPreview();};
+  host.append(btn);
+ });
+ ["Brightness","Contrast","Saturation"].forEach(name=>document.getElementById("filter"+name).addEventListener("input",updateFilterPreview));
+ host.dataset.ready="1";
+}
+function resetMediaFilter(){
+ selectedMediaFilter="Original";
+ ["Brightness","Contrast","Saturation"].forEach(name=>document.getElementById("filter"+name).value=100);
+ updateFilterPreview();
+}
+function setMediaPreview(file){
+ const editor=document.getElementById("filterEditor");
+ const wrap=document.getElementById("filterPreviewWrap");
+ if(mediaPreviewUrl){URL.revokeObjectURL(mediaPreviewUrl);mediaPreviewUrl=null;}
+ wrap.replaceChildren();
+ if(!file){editor.classList.add("hidden");return;}
+ editor.classList.remove("hidden");
+ mediaPreviewUrl=URL.createObjectURL(file);
+ let media;
+ if(file.type.startsWith("video/")){
+  media=document.createElement("video");media.controls=true;media.playsInline=true;media.muted=true;
+ }else{
+  media=document.createElement("img");media.alt="Preview of your filtered photo";
+ }
+ media.src=mediaPreviewUrl;media.className="filter-preview";wrap.append(media);
+ buildFilterEditor();updateFilterPreview();
+}
+function serializeMediaFilter(){
+ return JSON.stringify({preset:selectedMediaFilter,brightness:Number(document.getElementById("filterBrightness").value),contrast:Number(document.getElementById("filterContrast").value),saturation:Number(document.getElementById("filterSaturation").value)});
+}
+function mediaFilterStyle(value){
+ try{
+  const f=JSON.parse(value||"{}");
+  const preset=MEDIA_FILTERS[f.preset]||"none";
+  const b=Math.max(50,Math.min(150,Number(f.brightness)||100));
+  const c=Math.max(50,Math.min(150,Number(f.contrast)||100));
+  const s=Math.max(0,Math.min(200,Number(f.saturation)||100));
+  return (preset==="none"?"":preset+" ")+`brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+ }catch(e){return "none";}
+}
+document.addEventListener("DOMContentLoaded",()=>{
+ const file=document.getElementById("postFile");
+ if(file)file.addEventListener("change",()=>setMediaPreview(file.files[0]));
+});
+
 async function createPost(){
  const box=document.getElementById("postText");
  const file=document.getElementById("postFile").files[0];
@@ -241,7 +336,8 @@ async function createPost(){
   user_id:currentUser.id,
   content:content,
   image_url:mediaUrl,
-  media_type:mediaType
+  media_type:mediaType,
+  media_filter:file?serializeMediaFilter():null
  });
  if(error){say(error.message);return;}
  box.value="";
@@ -298,6 +394,7 @@ async function loadFeed(){
    }
    media.src=post.image_url;
    media.className="post-media";
+   media.style.filter=mediaFilterStyle(post.media_filter);
    card.append(media);
   }
 
