@@ -44,7 +44,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <input id="password" type="password" placeholder="Password">
 <input id="signupName" placeholder="Display name for new account">
 <button onclick="signup()">Create account</button>
-<button class="secondary" onclick="login()">Log in</button>
+<button class="secondary" id="loginBtn" type="button">Log in</button>
 </div>
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
@@ -104,6 +104,12 @@ let currentUser=null;
 let profileMap={};
 
 function say(message){document.getElementById("message").textContent=message;}
+
+// Wire login directly so Safari still handles the button even if inline handlers are blocked.
+document.addEventListener("DOMContentLoaded",()=>{
+ const btn=document.getElementById("loginBtn");
+ if(btn) btn.addEventListener("click",login);
+});
 
 function showApp(user){
  currentUser=user;
