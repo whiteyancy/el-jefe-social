@@ -674,20 +674,48 @@ async function toggleMessageReaction(messageId,reaction){
  await loadConversation();
 }
 
+async function editPrivateMessage(msg,body){
+ const editor=document.createElement("textarea");editor.maxLength=5000;editor.value=msg.content||"";
+ const save=document.createElement("button");save.textContent="Save";
+ const cancel=document.createElement("button");cancel.className="secondary";cancel.textContent="Cancel";
+ body.replaceWith(editor);editor.after(save,cancel);
+ cancel.onclick=()=>{editor.replaceWith(body);save.remove();cancel.remove();};
+ save.onclick=async()=>{
+  const content=editor.value.trim();if(!content){say("A message can't be empty.");return;}
+  save.disabled=true;save.textContent="Saving…";
+  const {error}=await db.rpc("edit_message",{p_message_id:msg.id,p_content:content});
+  if(error){say("Couldn't edit message: "+error.message);save.disabled=false;save.textContent="Save";return;}
+  say("Message updated.");await loadConversation();
+ };
+}
+async function deletePrivateMessage(messageId,scope){
+ const promptText=scope==="everyone"?"Delete this message for everyone in the conversation?":"Delete this message only from your view?";
+ if(!confirm(promptText+" This can't be undone."))return;
+ const rpc=scope==="everyone"?"delete_message_for_everyone":"delete_message_for_me";
+ const {error}=await db.rpc(rpc,{p_message_id:messageId});
+ if(error){say("Couldn't delete message: "+error.message);return;}
+ say(scope==="everyone"?"Message deleted for everyone.":"Message deleted from your view.");
+ await loadConversation();
+}
+
 async function loadConversation(){
  if(!activeConversationId||!currentUser)return;
  loadMessageStreak();
  const box=document.getElementById("conversation");
- const {data:rows,error}=await db.from("messages").select("id,sender_id,recipient_id,content,disappear_after,created_at,opened_at,expires_at")
+ const {data:rows,error}=await db.from("messages").select("id,sender_id,recipient_id,content,disappear_after,created_at,opened_at,expires_at,deleted_at")
  .or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+activeConversationId+"),and(sender_id.eq."+activeConversationId+",recipient_id.eq."+currentUser.id+")")
  .order("created_at",{ascending:true}).limit(100);
  if(error){box.textContent="Couldn't load messages: "+error.message;return;}
+ const {data:hiddenRows,error:hiddenError}=await db.from("message_hidden_for").select("message_id").eq("user_id",currentUser.id);
+ if(hiddenError){box.textContent="Couldn't load your hidden messages: "+hiddenError.message+" — run the message edit/delete setup SQL.";return;}
+ const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));
+ const visibleRows=(rows||[]).filter(m=>!hiddenIds.has(m.id));
  box.replaceChildren();
- if(!rows||!rows.length){box.textContent="No messages yet. Say what's up!";return;}
- const messageIds=rows.map(m=>m.id);
+ if(!visibleRows.length){box.textContent="No messages yet. Say what's up!";return;}
+ const messageIds=visibleRows.map(m=>m.id);
  const {data:reactionRows,error:reactionError}=await db.from("message_reactions").select("message_id,user_id,reaction").in("message_id",messageIds);
  if(reactionError){box.textContent="Couldn't load message reactions: "+reactionError.message+" — run the message-reactions setup SQL.";return;}
- for(const msg of rows){
+ for(const msg of visibleRows){
   if(msg.disappear_after==="open_once"&&msg.recipient_id===currentUser.id&&!msg.opened_at){
    const {data:opened,error:openError}=await db.rpc("open_once_message",{p_message_id:msg.id});
    if(openError){const note=document.createElement("p");note.className="small";note.textContent="This one-time message couldn't be opened: "+openError.message;box.append(note);continue;}
@@ -698,11 +726,26 @@ async function loadConversation(){
   const mine=msg.sender_id===currentUser.id;
   const bubble=document.createElement("div");
   bubble.className="message-bubble "+(mine?"message-mine":"message-theirs");
-  const body=document.createElement("div");body.textContent=msg.content;
+  const body=document.createElement("div");body.textContent=msg.deleted_at?"This message was deleted":msg.content;
   const meta=document.createElement("div");meta.className="small";
   const timerLabels={open_once:"Open once","24_hours":"24 hours","7_days":"7 days",forever:"Never"};
   meta.textContent=(mine?"You":"Them")+" · "+new Date(msg.created_at).toLocaleString()+" · "+(timerLabels[msg.disappear_after]||"");
   bubble.append(body,meta);
+  if(!msg.deleted_at){
+   const actions=document.createElement("div");actions.className="message-reaction-bar";
+   if(mine&&msg.disappear_after!=="open_once"){
+    const edit=document.createElement("button");edit.className="message-reaction-button";edit.textContent="✏️ Edit";
+    edit.onclick=()=>editPrivateMessage(msg,body);actions.append(edit);
+   }
+   const removeMe=document.createElement("button");removeMe.className="message-reaction-button";removeMe.textContent="🗑️ Delete for me";
+   removeMe.onclick=()=>deletePrivateMessage(msg.id,"me");actions.append(removeMe);
+   if(mine){
+    const removeAll=document.createElement("button");removeAll.className="message-reaction-button";removeAll.textContent="Delete for everyone";
+    removeAll.onclick=()=>deletePrivateMessage(msg.id,"everyone");actions.append(removeAll);
+   }
+   bubble.append(actions);
+  }
+  if(msg.deleted_at){box.append(bubble);continue;}
   const mineReaction=(reactionRows||[]).find(r=>r.message_id===msg.id&&r.user_id===currentUser.id);
   const reactionBar=document.createElement("div");reactionBar.className="message-reaction-bar";
   MESSAGE_REACTIONS.forEach(emoji=>{
