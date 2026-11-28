@@ -456,8 +456,38 @@ async function loadFeed(){
   commentButton.className="secondary";commentButton.textContent="Comments";
   commentButton.onclick=()=>showComments(post.id,card);
   card.append(reactionBar,commentButton);
+  if(post.user_id===currentUser.id){
+   const editButton=document.createElement("button");
+   editButton.className="secondary";editButton.textContent="✏️ Edit post";
+   editButton.onclick=()=>editPost(post,content,editButton);
+   card.append(editButton);
+  }
   feed.append(card);
  });
+}
+
+async function editPost(post,contentElement,editButton){
+ if(contentElement.dataset.editing==="true")return;
+ contentElement.dataset.editing="true";
+ const editor=document.createElement("textarea");
+ editor.maxLength=2000;
+ editor.value=post.content||"";
+ editor.setAttribute("aria-label","Edit your post");
+ const save=document.createElement("button");save.textContent="Save changes";
+ const cancel=document.createElement("button");cancel.className="secondary";cancel.textContent="Cancel";
+ contentElement.replaceWith(editor);
+ editButton.hidden=true;
+ editor.after(save,cancel);
+ cancel.onclick=()=>{editor.replaceWith(contentElement);contentElement.dataset.editing="false";save.remove();cancel.remove();editButton.hidden=false;};
+ save.onclick=async()=>{
+  const updated=editor.value.trim();
+  if(!updated){say("A post can't be empty. Add some text before saving.");return;}
+  save.disabled=true;save.textContent="Saving…";
+  const {error}=await db.from("posts").update({content:updated}).eq("id",post.id).eq("user_id",currentUser.id);
+  if(error){say("Couldn't update post: "+error.message);save.disabled=false;save.textContent="Save changes";return;}
+  say("Your post has been updated! 💜");
+  await loadFeed();
+ };
 }
 
 async function toggleReaction(postId,reaction){
