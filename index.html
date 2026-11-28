@@ -433,7 +433,7 @@ async function loadConversation(){
   bubble.className="message-bubble "+(msg.sender_id===currentUser.id?"message-mine":"message-theirs");
   const body=document.createElement("div");body.textContent=msg.content;
   const meta=document.createElement("div");meta.className="small";
-  const timerLabels={open_once:"Open once",24_hours:"24 hours",7_days:"7 days",forever:"Never"};
+  const timerLabels={open_once:"Open once","24_hours":"24 hours","7_days":"7 days",forever:"Never"};
   meta.textContent=(msg.sender_id===currentUser.id?"You":"Them")+" · "+new Date(msg.created_at).toLocaleString()+" · "+(timerLabels[msg.disappear_after]||"");
   bubble.append(body,meta);box.append(bubble);
  }
