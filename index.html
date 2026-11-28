@@ -11,13 +11,18 @@
 body{margin:0;background:#100b18;color:white;font-family:Arial,sans-serif}
 header{padding:18px;background:#1c102b;border-bottom:1px solid #65418a;display:flex;justify-content:space-between;align-items:center}
 h1{color:#c58aff;letter-spacing:3px;margin:0}
-main{max-width:650px;margin:22px auto;padding:0 14px}
+main{max-width:650px;margin:22px auto;padding:0 14px 100px}
 .panel,.post{background:#1d1528;border:1px solid #49305f;border-radius:14px;padding:17px;margin-bottom:16px}
 input,textarea{width:100%;padding:13px;margin:7px 0;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;font-size:16px}
 textarea{min-height:85px}
 button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15px;font-weight:bold;margin:5px 5px 5px 0}
 .secondary{background:#49305f}
 .hidden{display:none}
+.page{display:none}.page.active{display:block}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:#1c102b;border-top:1px solid #65418a}
+.bottom-nav button{margin:0;padding:10px 3px;background:transparent;color:#cbb6df;font-size:12px}
+.bottom-nav button.active{background:#49305f;color:white}
+.page-heading{margin:8px 2px 16px;color:#d5a5ff}
 .small{font-size:13px;color:#bda9d1}
 #message{color:#d7b5ff;margin:12px 0}
 .post-name{font-weight:bold;color:#d5a5ff}
@@ -48,50 +53,12 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 </div>
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
-
-<div class="panel">
-<h2>My Profile 👑</h2>
-<img id="myAvatar" class="avatar hidden" alt="Your profile picture">
-<p class="small">Choose a profile picture</p>
-<input id="avatarFile" type="file" accept="image/*">
-<button onclick="uploadAvatar()">Upload profile picture</button>
-<input id="profileName" maxlength="60" placeholder="Display name">
-<input id="profileUsername" maxlength="24" placeholder="Username">
-<textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea>
-<button onclick="saveProfile()">Save profile</button>
-</div>
-
-<div class="panel">
-<h2 id="welcome">Welcome!</h2>
-<h3>What's on your mind?</h3>
-<textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea>
-<p class="small">Add a photo or video (optional)</p>
-<input id="postFile" type="file" accept="image/*,video/*">
-<button onclick="createPost()">Publish post</button>
-</div>
-
-<div class="panel" id="messagesPanel">
-<h2>Messages 💬</h2>
-<p class="small" id="conversationTitle">Choose Message beside a member to start a private conversation.</p>
-<div id="conversation" aria-live="polite"></div>
-<textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea>
-<label class="small" for="messageTimer">Disappearing timer</label>
-<select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0">
-<option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option>
-</select>
-<button onclick="sendMessage()">Send message</button>
-<button class="secondary" onclick="closeConversation()">Close conversation</button>
-<p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p>
-</div>
-
-<div class="panel">
-<h2>Find Members 👥</h2>
-<input id="memberSearch" placeholder="Search members..." oninput="loadMembers()">
-<div id="members"></div>
-</div>
-
-<h2>Community Feed</h2>
-<div id="feed"></div>
+<div id="homePage" class="page active"><h2 class="page-heading">Home 👑</h2><h3>Community Feed</h3><div id="feed"></div></div>
+<div id="searchPage" class="page"><h2 class="page-heading">Find Members 👥</h2><div class="panel"><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
+<div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><button onclick="createPost()">Publish post</button></div></div>
+<div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div class="panel" id="messagesPanel"><p class="small" id="conversationTitle">Choose Message beside a member to start a private conversation.</p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><button class="secondary" onclick="closeConversation()">Close conversation</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
+<div id="profilePage" class="page"><h2 class="page-heading">My Profile 👑</h2><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
+<nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="searchPage" onclick="showPage('searchPage',this)">🔎<br>Search</button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
 </section>
 </main>
 
@@ -120,11 +87,14 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
 });
 
+function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage")loadMembers();if(pageId==="profilePage")loadProfile();if(pageId==="homePage")loadFeed();if(pageId==="messagesPage"&&activeConversationId)loadConversation();window.scrollTo({top:0,behavior:"smooth"});}
+
 function showApp(user){
  currentUser=user;
  document.getElementById("authPanel").classList.add("hidden");
  document.getElementById("app").classList.remove("hidden");
  document.getElementById("logoutBtn").hidden=false;
+ showPage("homePage",document.querySelector("#bottomNav button[data-page=homePage]"));
  loadProfile();
  loadFeed();
  loadMembers();
