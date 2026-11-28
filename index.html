@@ -54,7 +54,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
 <div id="homePage" class="page active"><h2 class="page-heading">Home 👑</h2><h3>Community Feed</h3><div id="feed"></div></div>
-<div id="searchPage" class="page"><h2 class="page-heading">Find Members 👥</h2><div class="panel"><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
+<div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><button onclick="createPost()">Publish post</button></div></div>
 <div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div class="panel" id="messagesPanel"><p class="small" id="conversationTitle">Choose Message beside a member to start a private conversation.</p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><button class="secondary" onclick="closeConversation()">Close conversation</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
 <div id="profilePage" class="page"><h2 class="page-heading">My Profile 👑</h2><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
@@ -71,6 +71,7 @@ let currentUser=null;
 let profileMap={};
 let presenceChannel=null;
 let activeUserIds=new Set();
+let feedTopic="";
 
 function say(message){document.getElementById("message").textContent=message;}
 
@@ -112,7 +113,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
 });
 
-function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage")loadMembers();if(pageId==="profilePage")loadProfile();if(pageId==="homePage")loadFeed();if(pageId==="messagesPage"&&activeConversationId)loadConversation();window.scrollTo({top:0,behavior:"smooth"});}
+function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="profilePage")loadProfile();if(pageId==="homePage")loadFeed();if(pageId==="messagesPage"&&activeConversationId)loadConversation();window.scrollTo({top:0,behavior:"smooth"});}
 
 function showApp(user){
  currentUser=user;
@@ -355,6 +356,43 @@ async function showComments(postId,card){
   showComments(postId,card);
  };
  area.append(input,send);
+}
+
+
+async function loadDiscover(){
+ if(!currentUser)return;
+ const suggestionBox=document.getElementById("suggestions");
+ const trendBox=document.getElementById("trendingTopics");
+ const [profileResult,followResult,postResult]=await Promise.all([
+  db.from("profiles").select("id,username,display_name,bio,avatar_url").neq("id",currentUser.id).limit(100),
+  db.from("follows").select("following_id").eq("follower_id",currentUser.id),
+  db.from("posts").select("content,created_at").order("created_at",{ascending:false}).limit(100)
+ ]);
+ if(profileResult.error||followResult.error){suggestionBox.textContent="Couldn't load suggestions.";return;}
+ const following=new Set((followResult.data||[]).map(x=>x.following_id));
+ const candidates=(profileResult.data||[]).filter(p=>!following.has(p.id)).slice(0,8);
+ suggestionBox.replaceChildren();
+ if(!candidates.length)suggestionBox.textContent="No new people to suggest yet.";
+ candidates.forEach(p=>{
+  const row=document.createElement("div");row.className="member";
+  const name=document.createElement("strong");name.textContent=(p.display_name||"Member")+" @"+(p.username||"");
+  const follow=document.createElement("button");follow.textContent="Follow";follow.onclick=()=>toggleFollow(p.id,false);
+  row.append(name,follow);suggestionBox.append(row);
+ });
+ trendBox.replaceChildren();
+ if(postResult.error){trendBox.textContent="Couldn't load trending topics.";return;}
+ const counts={};
+ (postResult.data||[]).forEach(post=>{
+  const tags=(post.content||"").match(/#[a-zA-Z0-9_]{2,30}/g)||[];
+  tags.forEach(tag=>{const key=tag.slice(1).toLowerCase();counts[key]=(counts[key]||0)+1;});
+ });
+ const trending=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ if(!trending.length)trendBox.textContent="Add hashtags to posts to help topics trend.";
+ trending.forEach(([tag,count])=>{
+  const button=document.createElement("button");button.className="secondary";button.textContent="#"+tag+" · "+count;
+  button.onclick=()=>{feedTopic=tag;showPage("homePage",document.querySelector('#bottomNav button[data-page="homePage"]'));};
+  trendBox.append(button);
+ });
 }
 
 async function loadMembers(){
