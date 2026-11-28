@@ -3,129 +3,304 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EL JEFE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#100b19;color:white;font-family:Arial,sans-serif}
-header{background:#1d102c;padding:22px;text-align:center;border-bottom:2px solid #8b35d5}
-h1{margin:0;color:#c58aff;letter-spacing:4px}
-header p{color:#c5b4d8}
-main{max-width:480px;margin:35px auto;padding:20px}
-.panel{background:#21152e;padding:24px;border-radius:16px;border:1px solid #51336b}
-h2{color:#d5a5ff;text-align:center}
-input,textarea{width:100%;padding:14px;margin:9px 0;background:#100b19;border:1px solid #69418a;border-radius:9px;color:white;font-size:16px}
-button{width:100%;padding:14px;margin-top:10px;background:#8b35d5;color:white;border:0;border-radius:9px;font-weight:bold;font-size:16px}
-button.secondary{background:#39264d}
-#status{color:#d5a5ff;text-align:center;line-height:1.5}
-#member{display:none}
+body{margin:0;background:#100b18;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#1c102b;border-bottom:1px solid #513078;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;color:#c58aff;letter-spacing:3px}
+main{max-width:650px;margin:25px auto;padding:0 14px}
+.panel,.post{background:#1d1528;border:1px solid #49305f;border-radius:14px;padding:17px;margin-bottom:17px}
+input,textarea{width:100%;padding:13px;margin:7px 0;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15px;font-weight:bold;margin:5px 5px 5px 0;cursor:pointer}
+button.secondary{background:#49305f}
+button:disabled{opacity:.5}
+.small{color:#bda9d1;font-size:13px}
+#message{color:#d7b5ff;margin:10px 0}
+.post-name{font-weight:bold;color:#d5a5ff}
+.post-date{font-size:12px;color:#a996b8;margin-top:4px}
+.post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:15px 0}
+.comment{border-top:1px solid #49305f;padding:10px 0}
+.hidden{display:none}
 </style>
 </head>
 <body>
 <header>
-<h1>👑 EL JEFE</h1>
-<p>YOUR WORLD. YOUR PEOPLE. YOUR RULES.</p>
+<h1>EL JEFE</h1>
+<button class="secondary" id="logoutBtn" onclick="logout()" hidden>Log out</button>
 </header>
 
 <main>
-<section class="panel" id="auth">
-<h2>JOIN THE MOVEMENT</h2>
-<p>Create your EL JEFE account</p>
-<input id="name" placeholder="Your display name">
+<div id="authPanel" class="panel">
+<h2>Welcome to EL JEFE</h2>
+<p class="small">Create your account or log in.</p>
 <input id="email" type="email" placeholder="Email address">
-<input id="password" type="password" placeholder="Password (at least 6 characters)">
-<button onclick="signUp()">CREATE ACCOUNT</button>
-<button class="secondary" onclick="signIn()">LOG IN</button>
-<p id="status"></p>
-</section>
+<input id="password" type="password" placeholder="Password">
+<input id="displayName" placeholder="Display name (for new accounts)">
+<button onclick="signup()">Create account</button>
+<button class="secondary" onclick="login()">Log in</button>
+</div>
 
-<section class="panel" id="member">
-<h2>WELCOME TO EL JEFE 👑</h2>
-<p id="welcome"></p>
-<p>Your account is connected!</p>
-<button class="secondary" onclick="signOut()">LOG OUT</button>
+<div id="message" role="status"></div>
+
+<section id="app" class="hidden">
+<div class="panel">
+<h2 id="welcome">Welcome!</h2>
+<h3>What's on your mind?</h3>
+<textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea>
+<button onclick="createPost()">Publish post</button>
+</div>
+
+<h2>Community feed</h2>
+<div id="feed"></div>
 </section>
 </main>
 
 <script>
 const SUPABASE_URL = "https://chthnznwtytqjfsvukcx.supabase.co";
 const SUPABASE_KEY = "sb_publishable_srtUkuBsM4Hi3DU-00v32A_MSlqfc4X";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+let currentUser = null;
+let profileMap = {};
 
-const statusBox = document.getElementById("status");
+function say(message){
+  document.getElementById("message").textContent = message;
+}
 
-async function signUp() {
-  const name = document.getElementById("name").value.trim();
+function showApp(user){
+  currentUser = user;
+  document.getElementById("authPanel").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("logoutBtn").hidden = false;
+  document.getElementById("welcome").textContent = "Welcome to EL JEFE!";
+  say("You're logged in. Welcome to the community!");
+  loadFeed();
+}
+
+function showLogin(){
+  currentUser = null;
+  document.getElementById("authPanel").classList.remove("hidden");
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("logoutBtn").hidden = true;
+}
+
+async function signup(){
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+  const displayName = document.getElementById("displayName").value.trim();
 
-  if (!name || !email || password.length < 6) {
-    statusBox.textContent = "Enter your name, email, and a password of at least 6 characters.";
+  if(!email || !password || !displayName){
+    say("Enter your email, password, and display name.");
     return;
   }
 
-  statusBox.textContent = "Creating your account...";
-
-  const { data, error } = await db.auth.signUp({
+  const {error} = await db.auth.signUp({
     email,
     password,
-    options: {
-      data: { display_name: name },
-      emailRedirectTo: window.location.origin
+    options:{
+      emailRedirectTo: window.location.origin + window.location.pathname,
+      data:{display_name:displayName}
     }
   });
 
-  if (error) {
-    statusBox.textContent = error.message;
-    return;
-  }
-
-  if (data.session) {
-    showMember(data.user);
-  } else {
-    statusBox.textContent = "Account created! Check your email to confirm your account.";
-  }
+  if(error){say(error.message);return;}
+  say("Account created! Check your email to confirm your account, then log in.");
 }
 
-async function signIn() {
+async function login(){
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  statusBox.textContent = "Logging in...";
-
-  const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    statusBox.textContent = error.message;
+  if(!email || !password){
+    say("Enter your email and password.");
     return;
   }
 
-  showMember(data.user);
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if(error){say(error.message);return;}
+  showApp(data.user);
 }
 
-function showMember(user) {
-  document.getElementById("auth").style.display = "none";
-  document.getElementById("member").style.display = "block";
-  document.getElementById("welcome").textContent =
-    "Welcome, " + (user.user_metadata.display_name || user.email) + "!";
+async function logout(){
+  const {error} = await db.auth.signOut();
+  if(error){say(error.message);return;}
+  showLogin();
+  say("You have logged out.");
 }
 
-async function signOut() {
-  await db.auth.signOut();
-  document.getElementById("member").style.display = "none";
-  document.getElementById("auth").style.display = "block";
+async function createPost(){
+  const box = document.getElementById("postText");
+  const content = box.value.trim();
+
+  if(!content){say("Write something before publishing.");return;}
+  if(!currentUser){say("Please log in first.");return;}
+
+  const {error} = await db.from("posts").insert({
+    user_id:currentUser.id,
+    content:content
+  });
+
+  if(error){say(error.message);return;}
+  box.value = "";
+  say("Your post is live!");
+  loadFeed();
 }
 
-db.auth.getSession().then(({data}) => {
-  if (data.session) showMember(data.session.user);
+async function loadFeed(){
+  const feed = document.getElementById("feed");
+  feed.textContent = "Loading posts...";
+
+  const {data:posts,error} = await db
+    .from("posts")
+    .select("*")
+    .order("created_at",{ascending:false})
+    .limit(50);
+
+  if(error){feed.textContent = "Couldn't load posts: " + error.message;return;}
+  if(!posts || posts.length === 0){
+    feed.textContent = "No posts yet. Be the first to post!";
+    return;
+  }
+
+  const userIds = [...new Set(posts.map(p=>p.user_id))];
+  const postIds = posts.map(p=>p.id);
+
+  const [profilesResult,likesResult] = await Promise.all([
+    db.from("profiles").select("id,display_name,username").in("id",userIds),
+    db.from("likes").select("post_id,user_id").in("post_id",postIds)
+  ]);
+
+  profileMap = {};
+  (profilesResult.data || []).forEach(p=>profileMap[p.id]=p);
+
+  const likes = likesResult.data || [];
+  feed.replaceChildren();
+
+  posts.forEach(post=>{
+    const profile = profileMap[post.user_id];
+    const name = profile?.display_name || profile?.username || "EL JEFE member";
+    const postLikes = likes.filter(l=>l.post_id===post.id);
+    const liked = postLikes.some(l=>l.user_id===currentUser.id);
+
+    const card = document.createElement("article");
+    card.className = "post";
+
+    const heading = document.createElement("div");
+    heading.className = "post-name";
+    heading.textContent = name;
+
+    const date = document.createElement("div");
+    date.className = "post-date";
+    date.textContent = new Date(post.created_at).toLocaleString();
+
+    const content = document.createElement("div");
+    content.className = "post-content";
+    content.textContent = post.content;
+
+    const likeButton = document.createElement("button");
+    likeButton.textContent = (liked ? "❤️ Liked" : "🤍 Like") + " (" + postLikes.length + ")";
+    likeButton.onclick = ()=>toggleLike(post.id,liked);
+
+    const commentButton = document.createElement("button");
+    commentButton.className = "secondary";
+    commentButton.textContent = "Comments";
+    commentButton.onclick = ()=>showComments(post.id,card);
+
+    card.append(heading,date,content,likeButton,commentButton);
+    feed.append(card);
+  });
+}
+
+async function toggleLike(postId,liked){
+  if(liked){
+    const {error} = await db.from("likes")
+      .delete()
+      .eq("post_id",postId)
+      .eq("user_id",currentUser.id);
+    if(error){say(error.message);return;}
+  }else{
+    const {error} = await db.from("likes").insert({
+      post_id:postId,
+      user_id:currentUser.id
+    });
+    if(error){say(error.message);return;}
+  }
+  loadFeed();
+}
+
+async function showComments(postId,card){
+  const existing = card.querySelector(".comments-area");
+  if(existing){existing.remove();return;}
+
+  const area = document.createElement("div");
+  area.className = "comments-area";
+  area.textContent = "Loading comments...";
+  card.append(area);
+
+  const {data:comments,error} = await db.from("comments")
+    .select("*")
+    .eq("post_id",postId)
+    .order("created_at",{ascending:true});
+
+  if(error){area.textContent = error.message;return;}
+
+  area.replaceChildren();
+  const heading = document.createElement("h4");
+  heading.textContent = "Comments";
+  area.append(heading);
+
+  const ids = [...new Set((comments || []).map(c=>c.user_id))];
+  let names = {};
+
+  if(ids.length){
+    const {data:profiles} = await db.from("profiles")
+      .select("id,display_name,username").in("id",ids);
+    (profiles || []).forEach(p=>names[p.id]=p.display_name || p.username || "Member");
+  }
+
+  (comments || []).forEach(comment=>{
+    const item = document.createElement("div");
+    item.className = "comment";
+    const author = document.createElement("strong");
+    author.textContent = names[comment.user_id] || "EL JEFE member";
+    const body = document.createElement("div");
+    body.textContent = comment.content;
+    item.append(author,body);
+    area.append(item);
+  });
+
+  const input = document.createElement("input");
+  input.placeholder = "Write a comment...";
+  const send = document.createElement("button");
+  send.textContent = "Comment";
+  send.onclick = async ()=>{
+    const content = input.value.trim();
+    if(!content){say("Write a comment first.");return;}
+    const {error} = await db.from("comments").insert({
+      post_id:postId,
+      user_id:currentUser.id,
+      content
+    });
+    if(error){say(error.message);return;}
+    say("Comment added!");
+    showComments(postId,card);
+  };
+  area.append(input,send);
+}
+
+db.auth.getSession().then(({data,error})=>{
+  if(error){say(error.message);return;}
+  if(data.session) showApp(data.session.user);
+  else showLogin();
+});
+
+db.auth.onAuthStateChange((event,session)=>{
+  if(session && !currentUser) showApp(session.user);
+  if(!session && currentUser) showLogin();
 });
 </script>
 </body>
