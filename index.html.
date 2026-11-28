@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EL JEFE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100b19;color:white;font-family:Arial,sans-serif}
+header{background:#1d102c;padding:22px;text-align:center;border-bottom:2px solid #8b35d5}
+h1{margin:0;color:#c58aff;letter-spacing:4px}
+header p{color:#c5b4d8}
+main{max-width:480px;margin:35px auto;padding:20px}
+.panel{background:#21152e;padding:24px;border-radius:16px;border:1px solid #51336b}
+h2{color:#d5a5ff;text-align:center}
+input,textarea{width:100%;padding:14px;margin:9px 0;background:#100b19;border:1px solid #69418a;border-radius:9px;color:white;font-size:16px}
+button{width:100%;padding:14px;margin-top:10px;background:#8b35d5;color:white;border:0;border-radius:9px;font-weight:bold;font-size:16px}
+button.secondary{background:#39264d}
+#status{color:#d5a5ff;text-align:center;line-height:1.5}
+#member{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>👑 EL JEFE</h1>
+<p>YOUR WORLD. YOUR PEOPLE. YOUR RULES.</p>
+</header>
+
+<main>
+<section class="panel" id="auth">
+<h2>JOIN THE MOVEMENT</h2>
+<p>Create your EL JEFE account</p>
+<input id="name" placeholder="Your display name">
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password (at least 6 characters)">
+<button onclick="signUp()">CREATE ACCOUNT</button>
+<button class="secondary" onclick="signIn()">LOG IN</button>
+<p id="status"></p>
+</section>
+
+<section class="panel" id="member">
+<h2>WELCOME TO EL JEFE 👑</h2>
+<p id="welcome"></p>
+<p>Your account is connected!</p>
+<button class="secondary" onclick="signOut()">LOG OUT</button>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://chthnznwtytqjfsvukcx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_srtUkuBsM4Hi3DU-00v32A_MSlqfc4X";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const statusBox = document.getElementById("status");
+
+async function signUp() {
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!name || !email || password.length < 6) {
+    statusBox.textContent = "Enter your name, email, and a password of at least 6 characters.";
+    return;
+  }
+
+  statusBox.textContent = "Creating your account...";
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { display_name: name },
+      emailRedirectTo: window.location.origin
+    }
+  });
+
+  if (error) {
+    statusBox.textContent = error.message;
+    return;
+  }
+
+  if (data.session) {
+    showMember(data.user);
+  } else {
+    statusBox.textContent = "Account created! Check your email to confirm your account.";
+  }
+}
+
+async function signIn() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  statusBox.textContent = "Logging in...";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    statusBox.textContent = error.message;
+    return;
+  }
+
+  showMember(data.user);
+}
+
+function showMember(user) {
+  document.getElementById("auth").style.display = "none";
+  document.getElementById("member").style.display = "block";
+  document.getElementById("welcome").textContent =
+    "Welcome, " + (user.user_metadata.display_name || user.email) + "!";
+}
+
+async function signOut() {
+  await db.auth.signOut();
+  document.getElementById("member").style.display = "none";
+  document.getElementById("auth").style.display = "block";
+}
+
+db.auth.getSession().then(({data}) => {
+  if (data.session) showMember(data.session.user);
+});
+</script>
+</body>
+</html>
