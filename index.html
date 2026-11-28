@@ -32,7 +32,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .profile-bio{color:#c5b4d3;margin:8px 0}
 .avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #b77aff}
 .post-media{width:100%;max-height:480px;object-fit:contain;border-radius:12px;margin:12px 0;background:#09060e}
-.member{border-top:1px solid #49305f;padding:12px 0}
+.member{border-top:1px solid #49305f;padding:12px 0}.active-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c58aff;box-shadow:0 0 6px #c58aff,0 0 13px #9b54dc;vertical-align:middle;margin-right:7px;animation:jeffePulse 1.8s ease-in-out infinite}.active-label{font-size:12px;color:#d8b5ff;margin-left:8px}@keyframes jeffePulse{0%,100%{opacity:.65;box-shadow:0 0 5px #c58aff}50%{opacity:1;box-shadow:0 0 8px #c58aff,0 0 17px #9b54dc}}
 .message-bubble{padding:10px 12px;border-radius:12px;background:#30213f;margin:8px 0;overflow-wrap:anywhere}.message-mine{background:#49305f;margin-left:12%}.message-theirs{margin-right:12%}
 </style>
 </head>
@@ -69,8 +69,33 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 let profileMap={};
+let presenceChannel=null;
+let activeUserIds=new Set();
 
 function say(message){document.getElementById("message").textContent=message;}
+
+function startPresence(){
+ if(!currentUser||presenceChannel)return;
+ presenceChannel=db.channel("el-jefe-presence",{config:{presence:{key:currentUser.id}}});
+ presenceChannel.on("presence",{event:"sync"},()=>{
+  const state=presenceChannel.presenceState();
+  const ids=new Set();
+  Object.values(state).flat().forEach(member=>{if(member.user_id)ids.add(member.user_id);});
+  activeUserIds=ids;
+  const search=document.getElementById("searchPage");
+  if(search&&search.classList.contains("active"))loadMembers();
+ });
+ presenceChannel.subscribe(async status=>{
+  if(status==="SUBSCRIBED"){
+   await presenceChannel.track({user_id:currentUser.id,online_at:new Date().toISOString()});
+  }
+ });
+}
+function stopPresence(){
+ if(presenceChannel){db.removeChannel(presenceChannel);presenceChannel=null;}
+ activeUserIds.delete(currentUser?.id);
+}
+
 
 // Wire login directly so Safari still handles the button even if inline handlers are blocked.
 document.addEventListener("DOMContentLoaded",()=>{
@@ -91,6 +116,7 @@ function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p
 
 function showApp(user){
  currentUser=user;
+ startPresence();
  document.getElementById("authPanel").classList.add("hidden");
  document.getElementById("app").classList.remove("hidden");
  document.getElementById("logoutBtn").hidden=false;
@@ -101,6 +127,7 @@ function showApp(user){
 }
 
 function showLogin(){
+ stopPresence();
  currentUser=null;
  document.getElementById("authPanel").classList.remove("hidden");
  document.getElementById("app").classList.add("hidden");
@@ -348,6 +375,8 @@ async function loadMembers(){
   const item=document.createElement("div");item.className="member";
   if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";item.append(img);}
   const name=document.createElement("strong");name.textContent=(p.display_name||"Member")+" @"+(p.username||"");
+  const presence=document.createElement("span");presence.className="active-label";
+  if(activeUserIds.has(p.id)){const dot=document.createElement("span");dot.className="active-dot";dot.setAttribute("aria-label","Active now");presence.append(dot,document.createTextNode("Active now"));}
   const bio=document.createElement("p");bio.className="small";bio.textContent=p.bio||"";
   const button=document.createElement("button");
   button.textContent=following.has(p.id)?"Unfollow":"Follow";
@@ -355,7 +384,7 @@ async function loadMembers(){
   const messageButton=document.createElement("button");
   messageButton.className="secondary";messageButton.textContent="Message";
   messageButton.onclick=()=>openConversation(p.id,p.display_name||p.username||"Member");
-  item.append(name,bio,button,messageButton);box.append(item);
+  item.append(name,presence,bio,button,messageButton);box.append(item);
  });
 }
 
