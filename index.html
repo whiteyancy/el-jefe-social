@@ -108,7 +108,16 @@ function say(message){document.getElementById("message").textContent=message;}
 // Wire login directly so Safari still handles the button even if inline handlers are blocked.
 document.addEventListener("DOMContentLoaded",()=>{
  const btn=document.getElementById("loginBtn");
- if(btn) btn.addEventListener("click",login);
+ if(btn){
+  btn.addEventListener("click",function(e){e.preventDefault();login();});
+ }
+ const email=document.getElementById("email");
+ const password=document.getElementById("password");
+ if(email&&password){
+  [email,password].forEach(el=>el.addEventListener("keydown",e=>{
+   if(e.key==="Enter"){e.preventDefault();login();}
+  }));
+ }
 });
 
 function showApp(user){
