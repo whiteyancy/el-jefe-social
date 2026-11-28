@@ -25,6 +25,9 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:15px 0}
 .comment{border-top:1px solid #49305f;padding:10px 0}
 .profile-bio{color:#c5b4d3;margin:8px 0}
+.avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #b77aff}
+.post-media{width:100%;max-height:480px;object-fit:contain;border-radius:12px;margin:12px 0;background:#09060e}
+.member{border-top:1px solid #49305f;padding:12px 0}
 </style>
 </head>
 <body>
@@ -32,7 +35,6 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <h1>EL JEFE</h1>
 <button class="secondary" id="logoutBtn" onclick="logout()" hidden>Log out</button>
 </header>
-
 <main>
 <div id="authPanel" class="panel">
 <h2>Welcome to EL JEFE</h2>
@@ -43,15 +45,17 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <button onclick="signup()">Create account</button>
 <button class="secondary" onclick="login()">Log in</button>
 </div>
-
 <div id="message" role="status"></div>
-
 <section id="app" class="hidden">
+
 <div class="panel">
 <h2>My Profile 👑</h2>
-<p class="small">Make your EL JEFE identity yours.</p>
+<img id="myAvatar" class="avatar hidden" alt="Your profile picture">
+<p class="small">Choose a profile picture</p>
+<input id="avatarFile" type="file" accept="image/*">
+<button onclick="uploadAvatar()">Upload profile picture</button>
 <input id="profileName" maxlength="60" placeholder="Display name">
-<input id="profileUsername" maxlength="24" placeholder="Username (letters, numbers, underscores)">
+<input id="profileUsername" maxlength="24" placeholder="Username">
 <textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea>
 <button onclick="saveProfile()">Save profile</button>
 </div>
@@ -60,7 +64,15 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <h2 id="welcome">Welcome!</h2>
 <h3>What's on your mind?</h3>
 <textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea>
+<p class="small">Add a photo or video (optional)</p>
+<input id="postFile" type="file" accept="image/*,video/*">
 <button onclick="createPost()">Publish post</button>
+</div>
+
+<div class="panel">
+<h2>Find Members 👥</h2>
+<input id="memberSearch" placeholder="Search members..." oninput="loadMembers()">
+<div id="members"></div>
 </div>
 
 <h2>Community Feed</h2>
@@ -76,18 +88,16 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null;
 let profileMap={};
 
-function say(message){
- document.getElementById("message").textContent=message;
-}
+function say(message){document.getElementById("message").textContent=message;}
 
 function showApp(user){
  currentUser=user;
  document.getElementById("authPanel").classList.add("hidden");
  document.getElementById("app").classList.remove("hidden");
  document.getElementById("logoutBtn").hidden=false;
- document.getElementById("welcome").textContent="Welcome to EL JEFE!";
  loadProfile();
  loadFeed();
+ loadMembers();
 }
 
 function showLogin(){
@@ -104,10 +114,7 @@ async function signup(){
  if(!email||!password||!name){say("Enter your email, password, and display name.");return;}
  const {error}=await db.auth.signUp({
   email,password,
-  options:{
-   emailRedirectTo:window.location.origin+window.location.pathname,
-   data:{display_name:name}
-  }
+  options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{display_name:name}}
  });
  if(error){say(error.message);return;}
  say("Account created! Check your email to confirm, then log in.");
@@ -131,56 +138,74 @@ async function logout(){
 
 async function loadProfile(){
  const {data,error}=await db.from("profiles")
-  .select("id,username,display_name,bio")
-  .eq("id",currentUser.id)
-  .maybeSingle();
-
+ .select("id,username,display_name,bio,avatar_url")
+ .eq("id",currentUser.id).maybeSingle();
  if(error){say("Profile loading issue: "+error.message);return;}
-
- const profile=data||{};
- document.getElementById("profileName").value=profile.display_name||currentUser.user_metadata?.display_name||"";
- document.getElementById("profileUsername").value=profile.username||"";
- document.getElementById("profileBio").value=profile.bio||"";
+ const p=data||{};
+ document.getElementById("profileName").value=p.display_name||currentUser.user_metadata?.display_name||"";
+ document.getElementById("profileUsername").value=p.username||"";
+ document.getElementById("profileBio").value=p.bio||"";
+ const avatar=document.getElementById("myAvatar");
+ if(p.avatar_url){avatar.src=p.avatar_url;avatar.classList.remove("hidden");}
+ else{avatar.classList.add("hidden");}
 }
 
 async function saveProfile(){
  const displayName=document.getElementById("profileName").value.trim();
  const username=document.getElementById("profileUsername").value.trim().toLowerCase();
  const bio=document.getElementById("profileBio").value.trim();
-
  if(!displayName||!username){say("Display name and username are required.");return;}
- if(!/^[a-z0-9_]{3,24}$/.test(username)){
-  say("Username must be 3–24 characters: letters, numbers, or underscores.");
-  return;
- }
-
- const {error}=await db.from("profiles").update({
-  display_name:displayName,
-  username:username,
-  bio:bio
- }).eq("id",currentUser.id);
-
- if(error){
-  say(error.code==="23505"?"That username is already taken. Try another.":error.message);
-  return;
- }
-
+ if(!/^[a-z0-9_]{3,24}$/.test(username)){say("Username must be 3–24 characters: letters, numbers, or underscores.");return;}
+ const {error}=await db.from("profiles").update({display_name:displayName,username,bio}).eq("id",currentUser.id);
+ if(error){say(error.code==="23505"?"That username is already taken. Try another.":error.message);return;}
  say("Your profile has been saved! 👑");
+ loadFeed();
+ loadMembers();
+}
+
+async function uploadAvatar(){
+ const file=document.getElementById("avatarFile").files[0];
+ if(!file){say("Choose a picture first.");return;}
+ if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
+ if(file.size>5*1024*1024){say("Profile pictures must be under 5 MB.");return;}
+ const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ say("Uploading profile picture...");
+ const {error}=await db.storage.from("avatars").upload(path,file);
+ if(error){say("Upload failed: "+error.message);return;}
+ const {data}=db.storage.from("avatars").getPublicUrl(path);
+ const {error:updateError}=await db.from("profiles").update({avatar_url:data.publicUrl}).eq("id",currentUser.id);
+ if(updateError){say("Picture uploaded but profile update failed: "+updateError.message);return;}
+ say("Profile picture updated! 👑");
+ loadProfile();
  loadFeed();
 }
 
 async function createPost(){
  const box=document.getElementById("postText");
+ const file=document.getElementById("postFile").files[0];
  const content=box.value.trim();
- if(!content){say("Write something before publishing.");return;}
-
+ if(!content&&!file){say("Write something or choose a photo/video.");return;}
+ let mediaUrl=null;
+ let mediaType=null;
+ if(file){
+  if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){say("Choose an image or video file.");return;}
+  if(file.size>50*1024*1024){say("Media files must be under 50 MB.");return;}
+  mediaType=file.type.startsWith("video/")?"video":"image";
+  const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  say("Uploading your media...");
+  const {error:uploadError}=await db.storage.from("posts").upload(path,file);
+  if(uploadError){say("Upload failed: "+uploadError.message);return;}
+  mediaUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
+ }
  const {error}=await db.from("posts").insert({
   user_id:currentUser.id,
-  content:content
+  content:content,
+  image_url:mediaUrl,
+  media_type:mediaType
  });
-
  if(error){say(error.message);return;}
  box.value="";
+ document.getElementById("postFile").value="";
  say("Your post is live!");
  loadFeed();
 }
@@ -188,77 +213,73 @@ async function createPost(){
 async function loadFeed(){
  const feed=document.getElementById("feed");
  feed.textContent="Loading posts...";
-
- const {data:posts,error}=await db.from("posts")
-  .select("*").order("created_at",{ascending:false}).limit(50);
-
+ const {data:posts,error}=await db.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
  if(error){feed.textContent="Couldn't load posts: "+error.message;return;}
- if(!posts||posts.length===0){feed.textContent="No posts yet. Be the first!";return;}
-
+ if(!posts||!posts.length){feed.textContent="No posts yet. Be the first!";return;}
  const userIds=[...new Set(posts.map(p=>p.user_id))];
  const postIds=posts.map(p=>p.id);
-
  const [pr,lr]=await Promise.all([
-  db.from("profiles").select("id,display_name,username,bio").in("id",userIds),
+  db.from("profiles").select("id,display_name,username,bio,avatar_url").in("id",userIds),
   db.from("likes").select("post_id,user_id").in("post_id",postIds)
  ]);
-
- if(pr.error){feed.textContent="Couldn't load member profiles: "+pr.error.message;return;}
+ if(pr.error){feed.textContent="Couldn't load profiles: "+pr.error.message;return;}
  if(lr.error){feed.textContent="Couldn't load likes: "+lr.error.message;return;}
-
  profileMap={};
  (pr.data||[]).forEach(p=>profileMap[p.id]=p);
  const likes=lr.data||[];
  feed.replaceChildren();
 
  posts.forEach(post=>{
-  const profile=profileMap[post.user_id];
-  const name=profile?.display_name||profile?.username||"EL JEFE member";
+  const p=profileMap[post.user_id]||{};
   const card=document.createElement("article");
   card.className="post";
-
+  if(p.avatar_url){
+   const avatar=document.createElement("img");
+   avatar.src=p.avatar_url;avatar.className="avatar";avatar.alt="Profile picture";
+   card.append(avatar);
+  }
   const heading=document.createElement("div");
   heading.className="post-name";
-  heading.textContent=name+(profile?.username?" @"+profile.username:"");
-
+  heading.textContent=(p.display_name||p.username||"EL JEFE member")+(p.username?" @"+p.username:"");
   const bio=document.createElement("div");
-  bio.className="profile-bio small";
-  bio.textContent=profile?.bio||"";
-
+  bio.className="profile-bio small";bio.textContent=p.bio||"";
   const date=document.createElement("div");
-  date.className="post-date";
-  date.textContent=new Date(post.created_at).toLocaleString();
-
+  date.className="post-date";date.textContent=new Date(post.created_at).toLocaleString();
   const content=document.createElement("div");
-  content.className="post-content";
-  content.textContent=post.content;
+  content.className="post-content";content.textContent=post.content||"";
+  card.append(heading,bio,date,content);
+
+  if(post.image_url){
+   let media;
+   if(post.media_type==="video"){
+    media=document.createElement("video");media.controls=true;media.playsInline=true;
+   }else{
+    media=document.createElement("img");media.alt="Post image";
+   }
+   media.src=post.image_url;
+   media.className="post-media";
+   card.append(media);
+  }
 
   const postLikes=likes.filter(l=>l.post_id===post.id);
   const liked=postLikes.some(l=>l.user_id===currentUser.id);
-
   const likeButton=document.createElement("button");
   likeButton.textContent=(liked?"❤️ Liked":"🤍 Like")+" ("+postLikes.length+")";
   likeButton.onclick=()=>toggleLike(post.id,liked);
-
   const commentButton=document.createElement("button");
-  commentButton.className="secondary";
-  commentButton.textContent="Comments";
+  commentButton.className="secondary";commentButton.textContent="Comments";
   commentButton.onclick=()=>showComments(post.id,card);
-
-  card.append(heading,bio,date,content,likeButton,commentButton);
+  card.append(likeButton,commentButton);
   feed.append(card);
  });
 }
 
 async function toggleLike(postId,liked){
  if(liked){
-  const {error}=await db.from("likes").delete()
-   .eq("post_id",postId).eq("user_id",currentUser.id);
+  const {error}=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
   if(error){say(error.message);return;}
  }else{
-  const {error}=await db.from("likes").insert({
-   post_id:postId,user_id:currentUser.id
-  });
+  const {error}=await db.from("likes").insert({post_id:postId,user_id:currentUser.id});
   if(error){say(error.message);return;}
  }
  loadFeed();
@@ -267,52 +288,30 @@ async function toggleLike(postId,liked){
 async function showComments(postId,card){
  const old=card.querySelector(".comments-area");
  if(old){old.remove();return;}
-
- const area=document.createElement("div");
- area.className="comments-area";
- area.textContent="Loading comments...";
- card.append(area);
-
- const {data:comments,error}=await db.from("comments")
-  .select("*").eq("post_id",postId).order("created_at");
-
+ const area=document.createElement("div");area.className="comments-area";
+ area.textContent="Loading comments...";card.append(area);
+ const {data:comments,error}=await db.from("comments").select("*").eq("post_id",postId).order("created_at");
  if(error){area.textContent=error.message;return;}
  area.replaceChildren();
-
- const title=document.createElement("h4");
- title.textContent="Comments";
- area.append(title);
-
+ const title=document.createElement("h4");title.textContent="Comments";area.append(title);
  const ids=[...new Set((comments||[]).map(c=>c.user_id))];
  let names={};
-
  if(ids.length){
-  const {data:profiles}=await db.from("profiles")
-   .select("id,display_name,username").in("id",ids);
+  const {data:profiles}=await db.from("profiles").select("id,display_name,username").in("id",ids);
   (profiles||[]).forEach(p=>names[p.id]=p.display_name||p.username||"Member");
  }
-
  (comments||[]).forEach(comment=>{
-  const item=document.createElement("div");
-  item.className="comment";
-  const author=document.createElement("strong");
-  author.textContent=names[comment.user_id]||"EL JEFE member";
-  const body=document.createElement("div");
-  body.textContent=comment.content;
-  item.append(author,body);
-  area.append(item);
+  const item=document.createElement("div");item.className="comment";
+  const author=document.createElement("strong");author.textContent=names[comment.user_id]||"EL JEFE member";
+  const body=document.createElement("div");body.textContent=comment.content;
+  item.append(author,body);area.append(item);
  });
-
- const input=document.createElement("input");
- input.placeholder="Write a comment...";
- const send=document.createElement("button");
- send.textContent="Comment";
+ const input=document.createElement("input");input.placeholder="Write a comment...";
+ const send=document.createElement("button");send.textContent="Comment";
  send.onclick=async()=>{
   const content=input.value.trim();
   if(!content){say("Write a comment first.");return;}
-  const {error}=await db.from("comments").insert({
-   post_id:postId,user_id:currentUser.id,content
-  });
+  const {error}=await db.from("comments").insert({post_id:postId,user_id:currentUser.id,content});
   if(error){say(error.message);return;}
   say("Comment added!");
   showComments(postId,card);
@@ -320,12 +319,49 @@ async function showComments(postId,card){
  area.append(input,send);
 }
 
+async function loadMembers(){
+ if(!currentUser)return;
+ const box=document.getElementById("members");
+ const term=document.getElementById("memberSearch").value.trim().toLowerCase();
+ const {data:profiles,error}=await db.from("profiles")
+ .select("id,username,display_name,bio,avatar_url")
+ .neq("id",currentUser.id).limit(100);
+ if(error){box.textContent="Couldn't load members: "+error.message;return;}
+ const filtered=(profiles||[]).filter(p=>(p.display_name||"").toLowerCase().includes(term)||(p.username||"").toLowerCase().includes(term));
+ const {data:follows, error:followError}=await db.from("follows").select("following_id").eq("follower_id",currentUser.id);
+ if(followError){box.textContent="Couldn't load follows: "+followError.message;return;}
+ const following=new Set((follows||[]).map(f=>f.following_id));
+ box.replaceChildren();
+ if(!filtered.length){box.textContent="No members found yet.";return;}
+ filtered.forEach(p=>{
+  const item=document.createElement("div");item.className="member";
+  if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";item.append(img);}
+  const name=document.createElement("strong");name.textContent=(p.display_name||"Member")+" @"+(p.username||"");
+  const bio=document.createElement("p");bio.className="small";bio.textContent=p.bio||"";
+  const button=document.createElement("button");
+  button.textContent=following.has(p.id)?"Unfollow":"Follow";
+  button.onclick=()=>toggleFollow(p.id,following.has(p.id));
+  item.append(name,bio,button);box.append(item);
+ });
+}
+
+async function toggleFollow(id,isFollowing){
+ let result;
+ if(isFollowing){
+  result=await db.from("follows").delete().eq("follower_id",currentUser.id).eq("following_id",id);
+ }else{
+  result=await db.from("follows").insert({follower_id:currentUser.id,following_id:id});
+ }
+ if(result.error){say(result.error.message);return;}
+ say(isFollowing?"Member unfollowed.":"You're following this member!");
+ loadMembers();
+}
+
 db.auth.getSession().then(({data,error})=>{
  if(error){say(error.message);return;}
  if(data.session)showApp(data.session.user);
  else showLogin();
 });
-
 db.auth.onAuthStateChange((event,session)=>{
  if(session&&!currentUser)showApp(session.user);
  if(!session&&currentUser)showLogin();
