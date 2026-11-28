@@ -34,6 +34,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .post-media{width:100%;max-height:480px;object-fit:contain;border-radius:12px;margin:12px 0;background:#09060e}
 .member{border-top:1px solid #49305f;padding:12px 0}.active-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c58aff;box-shadow:0 0 6px #c58aff,0 0 13px #9b54dc;vertical-align:middle;margin-right:7px;animation:jeffePulse 1.8s ease-in-out infinite}.active-label{font-size:12px;color:#d8b5ff;margin-left:8px}@keyframes jeffePulse{0%,100%{opacity:.65;box-shadow:0 0 5px #c58aff}50%{opacity:1;box-shadow:0 0 8px #c58aff,0 0 17px #9b54dc}}
 .message-bubble{padding:10px 12px;border-radius:12px;background:#30213f;margin:8px 0;overflow-wrap:anywhere}.message-mine{background:#49305f;margin-left:12%}.message-theirs{margin-right:12%}
+.reaction-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.reaction-button{background:#30213f;border:1px solid #65418a;padding:8px 10px;font-size:15px;margin:0}.reaction-button.reaction-selected{background:#65418a;border-color:#d5a5ff;box-shadow:0 0 8px #9b54dc}
 </style>
 </head>
 <body>
@@ -259,10 +260,10 @@ async function loadFeed(){
  const postIds=posts.map(p=>p.id);
  const [pr,lr]=await Promise.all([
   db.from("profiles").select("id,display_name,username,bio,avatar_url").in("id",userIds),
-  db.from("likes").select("post_id,user_id").in("post_id",postIds)
+  db.from("likes").select("post_id,user_id,reaction").in("post_id",postIds)
  ]);
  if(pr.error){feed.textContent="Couldn't load profiles: "+pr.error.message;return;}
- if(lr.error){feed.textContent="Couldn't load likes: "+lr.error.message;return;}
+ if(lr.error){feed.textContent="Couldn't load reactions: "+lr.error.message;return;}
  profileMap={};
  (pr.data||[]).forEach(p=>profileMap[p.id]=p);
  const likes=lr.data||[];
@@ -301,24 +302,40 @@ async function loadFeed(){
   }
 
   const postLikes=likes.filter(l=>l.post_id===post.id);
-  const liked=postLikes.some(l=>l.user_id===currentUser.id);
-  const likeButton=document.createElement("button");
-  likeButton.textContent=(liked?"❤️ Liked":"🤍 Like")+" ("+postLikes.length+")";
-  likeButton.onclick=()=>toggleLike(post.id,liked);
+  const reactionBar=document.createElement("div");
+  reactionBar.className="reaction-bar";
+  ["💜","🖕🏾","💪🏾","😂","🥺"].forEach(emoji=>{
+   const count=postLikes.filter(l=>(l.reaction||"💜")===emoji).length;
+   const mine=postLikes.some(l=>l.user_id===currentUser.id&&(l.reaction||"💜")===emoji);
+   const reactionButton=document.createElement("button");
+   reactionButton.className="reaction-button"+(mine?" reaction-selected":"");
+   reactionButton.textContent=emoji+" "+count;
+   reactionButton.title=mine?"Remove your reaction":"React with "+emoji;
+   reactionButton.setAttribute("aria-pressed",String(mine));
+   reactionButton.onclick=()=>toggleReaction(post.id,emoji);
+   reactionBar.append(reactionButton);
+  });
   const commentButton=document.createElement("button");
   commentButton.className="secondary";commentButton.textContent="Comments";
   commentButton.onclick=()=>showComments(post.id,card);
-  card.append(likeButton,commentButton);
+  card.append(reactionBar,commentButton);
   feed.append(card);
  });
 }
 
-async function toggleLike(postId,liked){
- if(liked){
+async function toggleReaction(postId,reaction){
+ const {data:existing,error:readError}=await db.from("likes").select("reaction").eq("post_id",postId).eq("user_id",currentUser.id).maybeSingle();
+ if(readError){say(readError.message);return;}
+ if(existing&&(existing.reaction||"💜")===reaction){
   const {error}=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
   if(error){say(error.message);return;}
+ }else if(existing){
+  const {error:deleteError}=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
+  if(deleteError){say(deleteError.message);return;}
+  const {error:insertError}=await db.from("likes").insert({post_id:postId,user_id:currentUser.id,reaction});
+  if(insertError){say(insertError.message);return;}
  }else{
-  const {error}=await db.from("likes").insert({post_id:postId,user_id:currentUser.id});
+  const {error}=await db.from("likes").insert({post_id:postId,user_id:currentUser.id,reaction});
   if(error){say(error.message);return;}
  }
  loadFeed();
