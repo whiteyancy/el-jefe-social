@@ -142,12 +142,23 @@ async function signup(){
 }
 
 async function login(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
- if(!email||!password){say("Enter your email and password.");return;}
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){say(error.message);return;}
- showApp(data.user);
+ const btn=document.getElementById("loginBtn");
+ try{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  if(!email||!password){say("Enter your email and password.");return;}
+  say("Logging in...");
+  if(btn)btn.disabled=true;
+  if(!window.supabase||!db){throw new Error("Supabase did not load. Refresh the page and try again.");}
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){say("Login error: "+error.message);return;}
+  if(!data||!data.user){say("Login did not return a user. Please try again.");return;}
+  showApp(data.user);
+ }catch(e){
+  say("Login error: "+(e?.message||String(e)));
+ }finally{
+  if(btn)btn.disabled=false;
+ }
 }
 
 async function logout(){
