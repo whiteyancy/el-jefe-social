@@ -527,7 +527,20 @@ async function showComments(postId,card){
   const item=document.createElement("div");item.className="comment";
   const author=document.createElement("strong");author.textContent=names[comment.user_id]||"EL JEFE member";
   const body=document.createElement("div");body.textContent=comment.content;
-  item.append(author,body);area.append(item);
+  item.append(author,body);
+  if(comment.user_id===currentUser.id){
+   const remove=document.createElement("button");remove.className="secondary";remove.textContent="🗑️ Delete comment";
+   remove.onclick=async()=>{
+    if(!confirm("Delete this comment? This can't be undone."))return;
+    remove.disabled=true;remove.textContent="Deleting…";
+    const {error}=await db.from("comments").delete().eq("id",comment.id).eq("user_id",currentUser.id);
+    if(error){say("Couldn't delete comment: "+error.message);remove.disabled=false;remove.textContent="🗑️ Delete comment";return;}
+    say("Comment deleted.");
+    await showComments(postId,card);
+   };
+   item.append(remove);
+  }
+  area.append(item);
  });
  const input=document.createElement("input");input.placeholder="Write a comment...";
  const send=document.createElement("button");send.textContent="Comment";
