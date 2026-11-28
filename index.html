@@ -722,7 +722,7 @@ async function loadMessageStreak(){
  title.textContent="Private conversation with "+activeConversationName+(days>0?" · 🔥 "+days+" day"+(days===1?"":"s"):" · Start a streak by texting each other daily");
 }
 
-const MESSAGE_REACTIONS=["💜","🖕🏾","💪🏾","😂","🥺","👎","👎🏻","👎🏼","👎🏽","👎🏾","👎🏿"];
+const MESSAGE_REACTIONS=["💜","👎","🥹","😂","💪","🖕","🤷‍♂️"];
 
 async function toggleMessageReaction(messageId,reaction){
  const {data:existing,error:readError}=await db.from("message_reactions").select("reaction").eq("message_id",messageId).eq("user_id",currentUser.id).maybeSingle();
