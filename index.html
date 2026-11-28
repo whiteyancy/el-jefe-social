@@ -441,7 +441,7 @@ async function loadFeed(){
   const postLikes=likes.filter(l=>l.post_id===post.id);
   const reactionBar=document.createElement("div");
   reactionBar.className="reaction-bar";
-  ["💜","🖕🏾","💪🏾","😂","🥺","👎","👎🏻","👎🏼","👎🏽","👎🏾","👎🏿"].forEach(emoji=>{
+  ["💜","👎","🥹","😂","💪","🖕","🤷‍♂️"].forEach(emoji=>{
    const count=postLikes.filter(l=>(l.reaction||"💜")===emoji).length;
    const mine=postLikes.some(l=>l.user_id===currentUser.id&&(l.reaction||"💜")===emoji);
    const reactionButton=document.createElement("button");
