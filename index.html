@@ -332,40 +332,56 @@ document.addEventListener("DOMContentLoaded",()=>{
  });
 });
 
+let isPublishingPost=false;
 async function createPost(){
+ if(isPublishingPost)return;
+ const publishButton=document.querySelector('#createPage button[onclick="createPost()"]');
  const box=document.getElementById("postText");
  const file=document.getElementById("postFile").files[0];
  const content=box.value.trim();
  if(!content&&!file){say("Write something or choose a photo/video.");return;}
- let mediaUrl=null;
- let mediaType=null;
- if(file){
-  if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){say("Choose an image or video file.");return;}
-  if(file.size>50*1024*1024){say("Media files must be under 50 MB.");return;}
-  mediaType=file.type.startsWith("video/")?"video":"image";
-  const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-  say("Uploading your media...");
-  const {error:uploadError}=await db.storage.from("posts").upload(path,file);
-  if(uploadError){say("Upload failed: "+uploadError.message);return;}
-  mediaUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
+ if(file&&(!file.type.startsWith("image/")&&!file.type.startsWith("video/"))){say("Choose an image or video file.");return;}
+ if(file&&file.size>50*1024*1024){say("Media files must be under 50 MB.");return;}
+ isPublishingPost=true;
+ if(publishButton){publishButton.disabled=true;publishButton.textContent="Uploading…";}
+ try{
+  let mediaUrl=null;
+  let mediaType=null;
+  if(file){
+   mediaType=file.type.startsWith("video/")?"video":"image";
+   const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+   say("Uploading your media… Please wait. Don't tap Publish again.");
+   const {error:uploadError}=await db.storage.from("posts").upload(path,file);
+   if(uploadError){say("Upload failed: "+uploadError.message);return;}
+   mediaUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
+  }else{
+   say("Publishing your post… Please wait.");
+  }
+  const {error}=await db.from("posts").insert({
+   user_id:currentUser.id,
+   content:content,
+   image_url:mediaUrl,
+   media_type:mediaType,
+   media_filter:file?serializeMediaFilter():null,
+   location:document.getElementById("postLocation").value.trim()||null
+  });
+  if(error){say("Media uploaded, but the post wasn't published: "+error.message);return;}
+  const {error:pointsError}=await db.rpc("award_post_points");
+  box.value="";
+  document.getElementById("postFile").value="";
+  document.getElementById("postLocation").value="";
+  setMediaPreview(null);
+  resetMediaFilter();
+  say(pointsError?"Upload successful — your post is live! (JEFE points need attention: "+pointsError.message+")":"Upload successful — your post is live! 👑");
+  await loadFeed();
+  loadJefePoints();
+ }catch(e){
+  say("Something went wrong while publishing: "+(e?.message||String(e)));
+ }finally{
+  isPublishingPost=false;
+  if(publishButton){publishButton.disabled=false;publishButton.textContent="Publish post";}
  }
- const {error}=await db.from("posts").insert({
-  user_id:currentUser.id,
-  content:content,
-  image_url:mediaUrl,
-  media_type:mediaType,
-  media_filter:file?serializeMediaFilter():null,
-  location:document.getElementById("postLocation").value.trim()||null
- });
- if(error){say(error.message);return;}
- const {error:pointsError}=await db.rpc("award_post_points");
- if(pointsError)say("Post published. JEFE points setup still needed: "+pointsError.message);
- box.value="";
- document.getElementById("postFile").value="";
- say("Your post is live!");
- loadFeed();
 }
-
 async function loadFeed(){
  const feed=document.getElementById("feed");
  feed.textContent="Loading posts...";
