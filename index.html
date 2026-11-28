@@ -28,6 +28,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #b77aff}
 .post-media{width:100%;max-height:480px;object-fit:contain;border-radius:12px;margin:12px 0;background:#09060e}
 .member{border-top:1px solid #49305f;padding:12px 0}
+.message-bubble{padding:10px 12px;border-radius:12px;background:#30213f;margin:8px 0;overflow-wrap:anywhere}.message-mine{background:#49305f;margin-left:12%}.message-theirs{margin-right:12%}
 </style>
 </head>
 <body>
@@ -67,6 +68,20 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <p class="small">Add a photo or video (optional)</p>
 <input id="postFile" type="file" accept="image/*,video/*">
 <button onclick="createPost()">Publish post</button>
+</div>
+
+<div class="panel" id="messagesPanel">
+<h2>Messages 💬</h2>
+<p class="small" id="conversationTitle">Choose Message beside a member to start a private conversation.</p>
+<div id="conversation" aria-live="polite"></div>
+<textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea>
+<label class="small" for="messageTimer">Disappearing timer</label>
+<select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0">
+<option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option>
+</select>
+<button onclick="sendMessage()">Send message</button>
+<button class="secondary" onclick="closeConversation()">Close conversation</button>
+<p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p>
 </div>
 
 <div class="panel">
@@ -341,8 +356,75 @@ async function loadMembers(){
   const button=document.createElement("button");
   button.textContent=following.has(p.id)?"Unfollow":"Follow";
   button.onclick=()=>toggleFollow(p.id,following.has(p.id));
-  item.append(name,bio,button);box.append(item);
+  const messageButton=document.createElement("button");
+  messageButton.className="secondary";messageButton.textContent="Message";
+  messageButton.onclick=()=>openConversation(p.id,p.display_name||p.username||"Member");
+  item.append(name,bio,button,messageButton);box.append(item);
  });
+}
+
+let activeConversationId=null;
+let activeConversationName="";
+let conversationRefresh=null;
+
+function closeConversation(){
+ activeConversationId=null;
+ activeConversationName="";
+ if(conversationRefresh){clearInterval(conversationRefresh);conversationRefresh=null;}
+ document.getElementById("conversationTitle").textContent="Choose Message beside a member to start a private conversation.";
+ document.getElementById("conversation").replaceChildren();
+ document.getElementById("messageText").value="";
+}
+
+async function openConversation(userId,name){
+ activeConversationId=userId;
+ activeConversationName=name;
+ document.getElementById("conversationTitle").textContent="Private conversation with "+name;
+ document.getElementById("messagesPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ if(conversationRefresh)clearInterval(conversationRefresh);
+ await loadConversation();
+ conversationRefresh=setInterval(()=>{if(activeConversationId)loadConversation();},8000);
+}
+
+async function loadConversation(){
+ if(!activeConversationId||!currentUser)return;
+ const box=document.getElementById("conversation");
+ const {data:rows,error}=await db.from("messages").select("id,sender_id,recipient_id,content,disappear_after,created_at,opened_at,expires_at")
+ .or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+activeConversationId+"),and(sender_id.eq."+activeConversationId+",recipient_id.eq."+currentUser.id+")")
+ .order("created_at",{ascending:true}).limit(100);
+ if(error){box.textContent="Couldn't load messages: "+error.message;return;}
+ box.replaceChildren();
+ if(!rows||!rows.length){box.textContent="No messages yet. Say what's up!";return;}
+ for(const msg of rows){
+  if(msg.disappear_after==="open_once"&&msg.recipient_id===currentUser.id&&!msg.opened_at){
+   const {data:opened,error:openError}=await db.rpc("open_once_message",{p_message_id:msg.id});
+   if(openError){const note=document.createElement("p");note.className="small";note.textContent="This one-time message couldn't be opened: "+openError.message;box.append(note);continue;}
+   const bubble=document.createElement("div");bubble.className="message-bubble message-theirs";
+   bubble.textContent=String(opened??"");box.append(bubble);
+   continue;
+  }
+  const bubble=document.createElement("div");
+  bubble.className="message-bubble "+(msg.sender_id===currentUser.id?"message-mine":"message-theirs");
+  const body=document.createElement("div");body.textContent=msg.content;
+  const meta=document.createElement("div");meta.className="small";
+  const timerLabels={open_once:"Open once",24_hours:"24 hours",7_days:"7 days",forever:"Never"};
+  meta.textContent=(msg.sender_id===currentUser.id?"You":"Them")+" · "+new Date(msg.created_at).toLocaleString()+" · "+(timerLabels[msg.disappear_after]||"");
+  bubble.append(body,meta);box.append(bubble);
+ }
+ box.scrollTop=box.scrollHeight;
+}
+
+async function sendMessage(){
+ if(!activeConversationId){say("Choose a member first.");return;}
+ const input=document.getElementById("messageText");
+ const content=input.value.trim();
+ const disappearAfter=document.getElementById("messageTimer").value;
+ if(!content){say("Write a message first.");return;}
+ const {error}=await db.rpc("send_message",{p_recipient_id:activeConversationId,p_content:content,p_disappear_after:disappearAfter});
+ if(error){say("Message couldn't be sent: "+error.message);return;}
+ input.value="";
+ say("Private message sent.");
+ await loadConversation();
 }
 
 async function toggleFollow(id,isFollowing){
