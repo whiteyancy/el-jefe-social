@@ -472,7 +472,7 @@ async function loadJefeActivity(){
  if(shareError){repostBox.textContent="Couldn't load JEFE IT activity: "+shareError.message;return;}
  if(!shares?.length){repostBox.textContent="Nobody has JEFE'd your content yet." ;return;}
  const ids=[...new Set(shares.map(x=>x.user_id))];
- const {data:people}=await db.from("profiles").select("id,display_name,username").in("id",ids);
+ const {data:people}=await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids);
  const names={};(people||[]).forEach(x=>names[x.id]=x.display_name||x.username||"Member");
  const titles={};(own.data||[]).forEach(x=>titles[x.id]=(x.content||"Post").slice(0,70));
  repostBox.replaceChildren();
@@ -1037,17 +1037,22 @@ async function loadFeed(){
    reactionButton.title=mine?"Remove your reaction":"React with "+emoji;
    reactionButton.setAttribute("aria-pressed",String(mine));
    reactionButton.onclick=()=>toggleReaction(target.id,emoji);
+   reactionBar.append(reactionButton);
    if(count){
-    reactionButton.onclick=()=>{
+    const whoButton=document.createElement("button");
+    whoButton.className="reaction-button reaction-who";
+    whoButton.textContent="👥";
+    whoButton.title="See who reacted with "+emoji;
+    whoButton.setAttribute("aria-label","See who reacted with "+emoji);
+    whoButton.onclick=()=>{
      const reactors=postLikes.filter(l=>(l.reaction||"💜")===emoji).map(l=>{
       const rp=profileMap[l.user_id]||{};
       return rp.display_name||rp.username||"EL JEFE member";
      });
      say(emoji+" "+count+": "+reactors.join(", "));
     };
-    reactionButton.title="See who reacted with "+emoji;
+    reactionBar.append(whoButton);
    }
-   reactionBar.append(reactionButton);
   });
   const commentButton=document.createElement("button");
   commentButton.className="secondary";commentButton.textContent="Comments";
