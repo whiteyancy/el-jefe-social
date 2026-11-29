@@ -1340,7 +1340,7 @@ async function startJefeCall(mode){
  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){say("This browser doesn't support calls. Try the latest Safari or Chrome.");return;}
  try{
   jefeCallState={peerId:activeConversationId,mode,initiator:true};
-  await setupJefeCallChannel(activeConversationId);
+  if(!jefeCallChannel) await setupJefeCallChannel(activeConversationId);
   jefeLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:mode==="video"});
   jefePeer=new RTCPeerConnection({iceServers:jefeIceServers});
   jefeLocalStream.getTracks().forEach(t=>jefePeer.addTrack(t,jefeLocalStream));
