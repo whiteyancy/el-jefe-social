@@ -93,6 +93,9 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
 <div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><div class="small">Send an animated GIF</div><input id="messageGif" type="file" accept="image/gif"><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
 <div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting, having real conversations, and inviting real members.</p><div class="rank-card"><div class="rank-top"><div class="rank-emblem" id="myRankBadge">🌱</div><div><div class="rank-name" id="myRankName">Rookie</div><div class="rank-meta" id="myRankMeta">Level 0 · 0 points</div></div></div><div class="rank-track"><div class="rank-fill" id="rankProgressFill"></div></div><div class="rank-next" id="rankNextText">100 points to Prospect 🔰</div></div></div>
+<div class="panel"><h3>🏅 BADGES & ACHIEVEMENTS</h3><p class="small">Earn permanent badges as you build your EL JEFE reputation.</p><div id="jefeBadges" class="member">Loading achievements…</div></div>
+<div class="panel"><h3>🎯 CHALLENGES</h3><p class="small">Complete goals to earn JEFE Points. Progress refreshes daily and weekly.</p><div id="jefeChallenges" class="member">Loading challenges…</div></div>
+<div class="panel"><h3>🔥 DAILY STREAK</h3><div id="jefeStreak" class="member">Loading your streak…</div></div>
 <div class="panel"><h3>👀 WHO'S CHECKING YOUR CONTENT</h3><p class="small">See who viewed your posts. A view counts when a post is actually on screen.</p><div id="postViewActivity">Loading content activity...</div></div><div class="panel"><h3>🕵️ WHO'S SNOOPING ON YOU</h3><p class="small">See who visits your profile and how often.</p><div id="profileViewActivity">Loading profile visitors...</div></div><div class="panel"><h3>✈️ WHO JEFE'D YOUR CONTENT</h3><div id="repostActivity">Loading JEFE IT activity...</div></div><div class="panel" id="jefeInvitePanel"><h3>👑 JEFE INVITES</h3><p>Bring your people to EL JEFE. Earn <strong>100 JEFE Points</strong> for every verified new member who joins with your link.</p><p class="small">Your invite code</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="myInviteCode">Loading...</strong><button type="button" class="secondary" onclick="copyJefeInvite()">Copy invite link</button></div><p>Successful invites: <strong id="myReferralCount">0</strong></p><p>Points earned from invites: <strong id="myReferralPoints">0</strong></p><p class="small" id="inviteShareStatus">Invite friends who haven't joined EL JEFE yet.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
 </section>
@@ -443,6 +446,9 @@ async function loadProfile(){
  const p=data||{};
  loadJefePoints();
  loadJefeActivity();
+ loadJefeAchievements();
+ loadJefeChallenges();
+ recordJefeActivity();
  document.getElementById("profileName").value=p.display_name||currentUser.user_metadata?.display_name||"";
  document.getElementById("profileUsername").value=p.username||"";
  document.getElementById("profileBio").value=p.bio||"";
@@ -491,6 +497,52 @@ function updateJefeRank(points){
  document.getElementById("rankNextText").textContent=level===10?"🔥 You reached JEFE status. The crown is yours!":(100-progress)+" points to "+JEFE_RANKS[level+1].name+" "+JEFE_RANKS[level+1].badge;
 }
 
+const JEFE_ACHIEVEMENTS=[
+ {key:"first_post",name:"First Move",icon:"📝",description:"Publish your first post"},
+ {key:"ten_posts",name:"On a Roll",icon:"📣",description:"Publish 10 posts"},
+ {key:"first_repost",name:"Spread the Word",icon:"✈️",description:"JEFE IT your first post"},
+ {key:"five_hundred_points",name:"Rising JEFE",icon:"👑",description:"Earn 500 JEFE Points"},
+ {key:"seven_day_streak",name:"Consistency",icon:"🔥",description:"Reach a 7-day streak"},
+ {key:"thirty_day_streak",name:"Unstoppable",icon:"💎",description:"Reach a 30-day streak"},
+ {key:"first_invite",name:"The Connecter",icon:"🤝",description:"Refer your first verified member"}
+];
+async function recordJefeActivity(){
+ if(!currentUser)return;
+ const {data,error}=await db.rpc("record_jefe_daily_activity");
+ if(error){document.getElementById("jefeStreak").textContent="Streak tracking needs setup: "+error.message;return;}
+ const s=data||{};
+ document.getElementById("jefeStreak").textContent="🔥 "+(s.current_streak||0)+" day streak · Best: "+(s.longest_streak||0)+" days"+(s.activity_today?" · You're active today!":"");
+}
+async function loadJefeAchievements(){
+ if(!currentUser)return;
+ const box=document.getElementById("jefeBadges");
+ const [points,posts,reposts,referrals,streak]=await Promise.all([
+  db.rpc("get_my_jefe_points"),
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).is("shared_post_id",null),
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).not("shared_post_id","is",null),
+  db.rpc("get_my_referral_stats"),
+  db.from("jefe_daily_activity").select("current_streak").eq("user_id",currentUser.id).maybeSingle()
+ ]);
+ if(posts.error||reposts.error){box.textContent="Achievements unavailable: "+(posts.error||reposts.error).message;return;}
+ const n=Number(posts.count)||0,sh=Number(reposts.count)||0,p=Number(points.data)||0,st=Number(streak.data?.current_streak)||0,inv=Number(referrals.data?.referrals)||0;
+ const earned=new Set();
+ if(n>=1)earned.add("first_post");if(n>=10)earned.add("ten_posts");if(sh>=1)earned.add("first_repost");if(p>=500)earned.add("five_hundred_points");if(st>=7)earned.add("seven_day_streak");if(st>=30)earned.add("thirty_day_streak");if(inv>=1)earned.add("first_invite");
+ box.replaceChildren();
+ JEFE_ACHIEVEMENTS.forEach(a=>{const row=document.createElement("div");row.className="member";row.textContent=(earned.has(a.key)?"🏅 ":"🔒 ")+a.icon+" "+a.name+" — "+a.description;box.append(row);});
+}
+async function loadJefeChallenges(){
+ if(!currentUser)return;
+ const box=document.getElementById("jefeChallenges");
+ const [posts,reposts]=await Promise.all([
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).is("shared_post_id",null).gte("created_at",new Date(new Date().setHours(0,0,0,0)).toISOString()),
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).not("shared_post_id","is",null).gte("created_at",new Date(new Date().setHours(0,0,0,0)).toISOString())
+ ]);
+ if(posts.error||reposts.error){box.textContent="Challenges unavailable: "+(posts.error||reposts.error).message;return;}
+ const goals=[{name:"Make a Move",desc:"Publish 1 post today",done:Number(posts.count)||0,target:1,reward:10},{name:"Spread the Word",desc:"JEFE IT 2 posts today",done:Number(reposts.count)||0,target:2,reward:15}];
+ box.replaceChildren();
+ goals.forEach(g=>{const row=document.createElement("div");row.className="member";row.textContent=(g.done>=g.target?"✅ ":"🎯 ")+g.name+" — "+g.desc+" ("+Math.min(g.done,g.target)+"/"+g.target+") · "+g.reward+" bonus points";box.append(row);});
+ const note=document.createElement("p");note.className="small";note.textContent="Weekly challenge: publish 5 posts this week. Progress: "+(await db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).is("shared_post_id",null).gte("created_at",new Date(Date.now()-7*86400000).toISOString())).count+"/5. Rewards are displayed here; claimable bonus payouts are being added next.";box.append(note);
+}
 async function copyJefeInvite(){
  if(!currentUser)return;
  const code=document.getElementById("myInviteCode").textContent;
