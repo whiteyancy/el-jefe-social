@@ -1059,7 +1059,7 @@ async function loadFeed(){
   commentButton.onclick=()=>showComments(target.id,card);
   const sharePostButton=document.createElement("button");
   sharePostButton.className="secondary";sharePostButton.textContent="↗ Share";
-  sharePostButton.onclick=()=>sharePost(post);
+  sharePostButton.onclick=()=>sharePost(post,target);
   const jefeItButton=document.createElement("button");
   jefeItButton.className="secondary";jefeItButton.textContent="✈️ JEFE IT";
   jefeItButton.disabled=target.user_id===currentUser.id;
@@ -1156,12 +1156,13 @@ async function jefeIt(post,button){
  await loadFeed();
 }
 
-async function sharePost(post){
+async function sharePost(post,target=post){
+ const sharedTarget=target||post;
  const url=new URL("https://chthnznwtytqjfsvukcx.supabase.co/functions/v1/share-post");
- url.searchParams.set("id",post.shared_post_id||post.id);
- const p=profileMap[post.user_id]||{};
+ url.searchParams.set("id",sharedTarget.shared_post_id||sharedTarget.id);
+ const p=profileMap[sharedTarget.user_id]||{};
  const author=p.display_name||p.username||"EL JEFE member";
- const preview=(post.content||"").trim();
+ const preview=(sharedTarget.content||"").trim();
  const shareData={
   title:author+" on EL JEFE",
   text:preview?author+" on EL JEFE: "+preview:"Check out this post from "+author+" on EL JEFE.",
