@@ -673,7 +673,11 @@ async function loadFeed(){
   const commentButton=document.createElement("button");
   commentButton.className="secondary";commentButton.textContent="Comments";
   commentButton.onclick=()=>showComments(post.id,card);
-  card.append(reactionBar,commentButton);
+  const sharePostButton=document.createElement("button");
+  sharePostButton.className="secondary";sharePostButton.textContent="↗ Share";
+  sharePostButton.onclick=()=>sharePost(post);
+  card.append(reactionBar,commentButton,sharePostButton);
+  card.id="post-"+post.id;
   if(post.user_id===currentUser.id){
    const editButton=document.createElement("button");
    editButton.className="secondary";editButton.textContent="✏️ Edit post";
@@ -682,6 +686,15 @@ async function loadFeed(){
   }
   feed.append(card);
  });
+ const sharedPostId=new URLSearchParams(window.location.search).get("post");
+ if(sharedPostId){
+  const sharedCard=document.getElementById("post-"+sharedPostId);
+  if(sharedCard){
+   sharedCard.scrollIntoView({behavior:"smooth",block:"center"});
+   sharedCard.style.outline="2px solid #d5a5ff";
+   setTimeout(()=>{sharedCard.style.outline="";},2500);
+  }
+ }
 }
 
 async function editPost(post,contentElement,editButton){
@@ -706,6 +719,35 @@ async function editPost(post,contentElement,editButton){
   say("Your post has been updated! 💜");
   await loadFeed();
  };
+}
+
+async function sharePost(post){
+ const url=new URL(window.location.href);
+ url.search="";
+ url.searchParams.set("post",post.id);
+ const p=profileMap[post.user_id]||{};
+ const author=p.display_name||p.username||"EL JEFE member";
+ const preview=(post.content||"").trim();
+ const shareData={
+  title:author+" on EL JEFE",
+  text:preview?author+" on EL JEFE: "+preview:"Check out this post from "+author+" on EL JEFE.",
+  url:url.toString()
+ };
+ try{
+  if(navigator.share){
+   await navigator.share(shareData);
+   say("Post shared! 👑");
+   return;
+  }
+  if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(url.toString());
+   say("Post link copied! Send it to your people. 💜");
+   return;
+  }
+  window.prompt("Copy this post link:",url.toString());
+ }catch(e){
+  if(e?.name!=="AbortError")say("Couldn't share the post: "+(e?.message||String(e)));
+ }
 }
 
 async function toggleReaction(postId,reaction){
