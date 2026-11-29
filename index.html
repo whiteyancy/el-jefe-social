@@ -933,9 +933,8 @@ async function jefeIt(post,button){
 }
 
 async function sharePost(post){
- const url=new URL(window.location.href);
- url.search="";
- url.searchParams.set("post",post.id);
+ const url=new URL("https://chthnznwtytqjfsvukcx.supabase.co/functions/v1/share-post");
+ url.searchParams.set("id",post.shared_post_id||post.id);
  const p=profileMap[post.user_id]||{};
  const author=p.display_name||p.username||"EL JEFE member";
  const preview=(post.content||"").trim();
