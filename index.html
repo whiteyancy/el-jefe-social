@@ -533,15 +533,36 @@ async function loadJefeAchievements(){
 async function loadJefeChallenges(){
  if(!currentUser)return;
  const box=document.getElementById("jefeChallenges");
- const [posts,reposts]=await Promise.all([
-  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).is("shared_post_id",null).gte("created_at",new Date(new Date().setHours(0,0,0,0)).toISOString()),
-  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).not("shared_post_id","is",null).gte("created_at",new Date(new Date().setHours(0,0,0,0)).toISOString())
+ const now=new Date();
+ const todayStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())).toISOString();
+ const day=new Date(todayStart);
+ const dayOfWeek=day.getUTCDay()||7;
+ const weekStart=new Date(day);weekStart.setUTCDate(day.getUTCDate()-dayOfWeek+1);
+ const [posts,reposts,weekly]=await Promise.all([
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).is("shared_post_id",null).gte("created_at",todayStart),
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).not("shared_post_id","is",null).gte("created_at",todayStart),
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).is("shared_post_id",null).gte("created_at",weekStart.toISOString())
  ]);
- if(posts.error||reposts.error){box.textContent="Challenges unavailable: "+(posts.error||reposts.error).message;return;}
- const goals=[{name:"Make a Move",desc:"Publish 1 post today",done:Number(posts.count)||0,target:1,reward:10},{name:"Spread the Word",desc:"JEFE IT 2 posts today",done:Number(reposts.count)||0,target:2,reward:15}];
+ if(posts.error||reposts.error||weekly.error){box.textContent="Challenges unavailable: "+(posts.error||reposts.error||weekly.error).message;return;}
+ const goals=[
+  {name:"Make a Move",desc:"Publish 1 post today",done:Number(posts.count)||0,target:1,reward:10},
+  {name:"Spread the Word",desc:"JEFE IT 2 posts today",done:Number(reposts.count)||0,target:2,reward:15},
+  {name:"Weekly Grinder",desc:"Publish 5 posts this week",done:Number(weekly.count)||0,target:5,reward:50}
+ ];
  box.replaceChildren();
  goals.forEach(g=>{const row=document.createElement("div");row.className="member";row.textContent=(g.done>=g.target?"✅ ":"🎯 ")+g.name+" — "+g.desc+" ("+Math.min(g.done,g.target)+"/"+g.target+") · "+g.reward+" bonus points";box.append(row);});
- const note=document.createElement("p");note.className="small";note.textContent="Weekly challenge: publish 5 posts this week. Progress: "+(await db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).is("shared_post_id",null).gte("created_at",new Date(Date.now()-7*86400000).toISOString())).count+"/5. Rewards are displayed here; claimable bonus payouts are being added next.";box.append(note);
+ const claim=document.createElement("button");
+ claim.type="button";claim.textContent="Claim completed rewards";
+ claim.addEventListener("click",async()=>{
+  claim.disabled=true;claim.textContent="Verifying challenges…";
+  const {data,error}=await db.rpc("claim_jefe_challenge_rewards");
+  if(error){say("Challenge payout setup needed: "+error.message);claim.disabled=false;claim.textContent="Claim completed rewards";return;}
+  const paid=Number(data?.awarded)||0;
+  say(paid>0?"You earned "+paid+" JEFE bonus points! 👑": "No new rewards to claim yet — keep grinding! 💪");
+  await Promise.all([loadJefePoints(),loadJefeChallenges()]);
+ });
+ box.append(claim);
+ const note=document.createElement("p");note.className="small";note.textContent="Rewards are verified by the server and can only be paid once per challenge period.";box.append(note);
 }
 async function copyJefeInvite(){
  if(!currentUser)return;
