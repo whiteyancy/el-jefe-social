@@ -1461,6 +1461,7 @@ async function openConversation(userId,name){
  document.getElementById("conversationTitle").textContent="Private conversation with "+name+" · 🔥 Checking streak...";
  document.getElementById("friendsView").classList.add("hidden");document.getElementById("newMessageView").classList.add("hidden");document.getElementById("chatView").classList.remove("hidden");
  if(conversationRefresh)clearInterval(conversationRefresh);
+ try{await setupJefeCallChannel(userId);}catch(e){console.warn("Call signaling setup:",e.message);}
  await loadConversation();
  conversationRefresh=setInterval(()=>{if(activeConversationId)loadConversation();},8000);
 }
