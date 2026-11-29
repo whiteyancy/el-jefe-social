@@ -49,6 +49,17 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .message-friend{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #49305f;cursor:pointer}.message-friend:last-child{border-bottom:0}.message-friend .avatar{width:54px;height:54px;flex:0 0 54px}.message-friend-info{min-width:0;flex:1}.message-friend-name{font-weight:bold;color:#f0dcff}.message-friend-preview{font-size:13px;color:#bda9d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.message-friend-time{font-size:11px;color:#a996b8}.message-bubble{padding:10px 12px;border-radius:16px;margin:8px 0;overflow-wrap:anywhere;color:#fff;max-width:88%}.message-mine{background:#8b35d6;margin-left:12%;border-bottom-right-radius:5px}.message-theirs{background:#542477;margin-right:12%;border-bottom-left-radius:5px}
 .reaction-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.reaction-button{background:#30213f;border:1px solid #65418a;padding:8px 10px;font-size:15px;margin:0}.reaction-button.reaction-selected{background:#65418a;border-color:#d5a5ff;box-shadow:0 0 8px #9b54dc}
 .message-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.message-reaction-button{background:rgba(20,10,30,.45);border:1px solid #a77acb;border-radius:16px;padding:4px 8px;font-size:13px;margin:0}.message-reaction-button.reaction-selected{background:#a45be0;border-color:#f0d7ff}
+.story-viewer{position:fixed;inset:0;z-index:100;background:rgba(6,3,10,.96);display:none;align-items:center;justify-content:center;padding:18px}
+.story-viewer.active{display:flex}
+.story-viewer-inner{width:min(520px,100%);height:min(88vh,820px);position:relative;display:flex;flex-direction:column;justify-content:center}
+.story-viewer-media{width:100%;max-height:72vh;object-fit:contain;border-radius:18px;background:#09060e}
+.story-viewer-top{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;gap:8px;padding:8px}
+.story-viewer-close,.story-viewer-nav{background:rgba(20,10,30,.78);border:1px solid #8e5ab2;border-radius:999px;padding:10px 14px;margin:0}
+.story-viewer-caption{margin:10px 4px 0;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
+.story-viewer-meta{font-size:12px;color:#cbb6df;margin:4px}
+.story-progress{display:flex;gap:4px;margin:0 4px 10px}
+.story-progress span{height:3px;flex:1;background:#5b4669;border-radius:9px}
+.story-progress span.active{background:#f0d7ff}
 
 .filter-preview{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:#09060e;margin:10px 0}
 .filter-presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -86,6 +97,13 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
 </section>
 </main>
+<div id="storyViewer" class="story-viewer" role="dialog" aria-modal="true" aria-label="Story viewer">
+ <div class="story-viewer-inner">
+  <div class="story-viewer-top"><button class="story-viewer-close" type="button" onclick="closeStoryViewer()">✕</button><div><button class="story-viewer-nav" type="button" onclick="previousStory()">‹</button><button class="story-viewer-nav" type="button" onclick="nextStory()">›</button></div></div>
+  <div id="storyProgress" class="story-progress"></div>
+  <div id="storyViewerBody"></div>
+ </div>
+</div>
 
 <script>
 const SUPABASE_URL="https://chthnznwtytqjfsvukcx.supabase.co";
@@ -95,8 +113,11 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null;
 let profileMap={};
 let presenceChannel=null;
+let messageChannel=null;
 let activeUserIds=new Set();
 let feedTopic="";
+let activeStories=[];
+let storyViewerIndex=0;
 
 function say(message){document.getElementById("message").textContent=message;}
 async function getBlockedIds(){
@@ -235,6 +256,17 @@ function stopPresence(){
  if(presenceChannel){db.removeChannel(presenceChannel);presenceChannel=null;}
  activeUserIds.delete(currentUser?.id);
 }
+function startMessageRealtime(){
+ if(!currentUser||messageChannel)return;
+ messageChannel=db.channel("el-jefe-messages-"+currentUser.id);
+ messageChannel.on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"sender_id=eq."+currentUser.id},()=>{if(activeConversationId)loadConversation();loadMessageFriends();});
+ messageChannel.on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"recipient_id=eq."+currentUser.id},()=>{if(activeConversationId)loadConversation();loadMessageFriends();});
+ messageChannel.on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},()=>{if(activeConversationId)loadConversation();});
+ messageChannel.subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")say("Live messages need Realtime enabled for the messages table. Polling is still active.");});
+}
+function stopMessageRealtime(){
+ if(messageChannel){db.removeChannel(messageChannel);messageChannel=null;}
+}
 
 
 // The script is at the end of the page, so wire the controls immediately.
@@ -254,6 +286,7 @@ function showApp(user){
  if(inviteCode&&!localStorage.getItem("jefe_pending_referral"))localStorage.setItem("jefe_pending_referral",inviteCode.toUpperCase());
  claimPendingJefeReferral();
  startPresence();
+ startMessageRealtime();
  document.getElementById("authPanel").classList.add("hidden");
  document.getElementById("app").classList.remove("hidden");
  document.getElementById("logoutBtn").hidden=false;
@@ -267,6 +300,8 @@ function showApp(user){
 
 function showLogin(){
  stopPresence();
+ stopMessageRealtime();
+ closeStoryViewer();
  currentUser=null;
  document.getElementById("authPanel").classList.remove("hidden");
  document.getElementById("app").classList.add("hidden");
@@ -753,12 +788,43 @@ async function loadStories(){
    const {data:audioUrl}=await db.storage.from("stories").createSignedUrl(story.music_path,3600);
    if(audioUrl?.signedUrl){const label=document.createElement("p");label.className="small";label.textContent="🎵 "+(story.music_title||"Story soundtrack");const audio=document.createElement("audio");audio.src=audioUrl.signedUrl;audio.controls=true;audio.style.width="100%";card.append(label,audio);}
   }
+  card.onclick=(event)=>{if(event.target.closest("button,a,audio,video"))return;openStoryViewer(story,profile);};
+  card.style.cursor="pointer";
   if(story.user_id===currentUser.id){
-   const remove=document.createElement("button");remove.className="secondary";remove.textContent="🗑️ Delete story";remove.onclick=()=>deleteStory(story);card.append(remove);
+   const remove=document.createElement("button");remove.className="secondary";remove.textContent="🗑️ Delete story";remove.onclick=(event)=>{event.stopPropagation();deleteStory(story);};card.append(remove);
   }
   box.append(card);
  }
+ activeStories=stories;
 }
+async function openStoryViewer(story,profile){
+ const viewer=document.getElementById("storyViewer");
+ const body=document.getElementById("storyViewerBody");
+ const progress=document.getElementById("storyProgress");
+ storyViewerIndex=Math.max(0,activeStories.findIndex(s=>s.id===story.id));
+ viewer.classList.add("active");
+ body.textContent="Loading story…";
+ progress.replaceChildren();
+ activeStories.forEach((s,i)=>{const bar=document.createElement("span");if(i===storyViewerIndex)bar.className="active";progress.append(bar);});
+ const {data:mediaUrl,error:mediaError}=await db.storage.from("stories").createSignedUrl(story.media_path,3600);
+ if(mediaError){body.textContent="Story media unavailable.";return;}
+ body.replaceChildren();
+ const heading=document.createElement("div");heading.className="post-name";heading.textContent=profile?.display_name||profile?.username||"EL JEFE member";
+ const meta=document.createElement("div");meta.className="story-viewer-meta";meta.textContent=Math.max(1,Math.ceil((new Date(story.expires_at)-Date.now())/3600000))+" hours left";
+ body.append(heading,meta);
+ let media;
+ if(story.media_type==="video"){media=document.createElement("video");media.controls=true;media.autoplay=true;media.playsInline=true;}
+ else{media=document.createElement("img");media.alt="Story";}
+ media.src=mediaUrl.signedUrl;media.className="story-viewer-media";body.append(media);
+ if(story.caption){const caption=document.createElement("div");caption.className="story-viewer-caption";caption.textContent=story.caption;body.append(caption);}
+ if(story.music_path){
+  const {data:audioUrl}=await db.storage.from("stories").createSignedUrl(story.music_path,3600);
+  if(audioUrl?.signedUrl){const label=document.createElement("div");label.className="story-viewer-meta";label.textContent="🎵 "+(story.music_title||"Story soundtrack");const audio=document.createElement("audio");audio.src=audioUrl.signedUrl;audio.controls=true;audio.style.width="100%";body.append(label,audio);}
+ }
+}
+function closeStoryViewer(){document.getElementById("storyViewer").classList.remove("active");document.getElementById("storyViewerBody").replaceChildren();}
+function nextStory(){if(!activeStories.length)return;storyViewerIndex=(storyViewerIndex+1)%activeStories.length;const story=activeStories[storyViewerIndex];openStoryViewer(story,{});}
+function previousStory(){if(!activeStories.length)return;storyViewerIndex=(storyViewerIndex-1+activeStories.length)%activeStories.length;const story=activeStories[storyViewerIndex];openStoryViewer(story,{});}
 async function deleteStory(story){
  if(!confirm("Delete this story?"))return;
  const {error}=await db.from("stories").delete().eq("id",story.id).eq("user_id",currentUser.id);
@@ -924,7 +990,7 @@ async function jefeIt(post,button){
  const originalId=post.shared_post_id||post.id;
  button.disabled=true;button.textContent="Sharing…";
  const {data:existing,error:checkError}=await db.from("posts").select("id").eq("user_id",currentUser.id).eq("shared_post_id",originalId).maybeSingle();
- if(checkError){say("Could not check your shares: "+checkError.message);button.disabled=false;button.textContent="✈️ JEFE IT";return;}
+ if(checkError){say("Could not check your shares: "+checkError.message+(checkError.code?" ["+checkError.code+"]":""));button.disabled=false;button.textContent="✈️ JEFE IT";return;}
  if(existing){say("You already JEFE'd this post. 👑");button.textContent="✓ JEFE'd";return;}
  const {error}=await db.from("posts").insert({
   user_id:currentUser.id,
@@ -939,6 +1005,10 @@ async function jefeIt(post,button){
   say("Could not JEFE IT: "+error.message+(error.code?" ["+error.code+"]":""));
   button.disabled=false;button.textContent="✈️ JEFE IT";return;
  }
+ if(post.user_id!==currentUser.id){
+  db.from("notifications").insert({recipient_id:post.user_id,actor_id:currentUser.id,type:"repost",post_id:originalId,body:"JEFE'd your post ✈️👑"}).then(()=>{});
+ }
+ button.textContent="✓ JEFE'd";
  say("You JEFE'd that post to your feed! ✈️👑");
  await loadFeed();
 }
