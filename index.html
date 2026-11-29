@@ -239,9 +239,19 @@ async function loadNotifications(){
     n.read_at=new Date().toISOString();
     await loadNotificationCount();
    }
-   if(n.type==="message"&&n.actor_id)openConversation(n.actor_id,names[n.actor_id]||"Member");
-   else if(n.post_id){showPage("homePage",document.querySelector('#bottomNav button[data-page="homePage"]'));loadFeed();}
-   else loadNotifications();
+   if(n.post_id){
+    showPage("homePage",document.querySelector('#bottomNav button[data-page="homePage"]'));
+    await loadFeed();
+    const targetPost=document.getElementById("post-"+n.post_id)||document.querySelector('[data-target-post-id="'+n.post_id+'"]');
+    if(targetPost){
+     targetPost.scrollIntoView({behavior:"smooth",block:"center"});
+     targetPost.style.outline="3px solid #c58aff";
+     targetPost.style.boxShadow="0 0 22px rgba(197,138,255,.55)";
+     setTimeout(()=>{targetPost.style.outline="";targetPost.style.boxShadow="";},3500);
+    }else say("That post isn't in the latest feed yet.");
+   }else if(n.type==="message"&&n.actor_id){
+    openConversation(n.actor_id,names[n.actor_id]||"Member");
+   }else loadNotifications();
   };
   box.append(row);
  });
@@ -1054,6 +1064,7 @@ async function loadFeed(){
   sharePostButton.textContent="↗ Share link";
   card.append(reactionBar,commentButton,jefeItButton,sharePostButton);
   card.id="post-"+post.id;
+   card.dataset.targetPostId=target.id;
   if(!reposted&&post.user_id===currentUser.id){
    const editButton=document.createElement("button");
    editButton.className="secondary";editButton.textContent="✏️ Edit post";
