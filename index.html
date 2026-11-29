@@ -46,7 +46,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #b77aff}
 .post-media{width:100%;max-height:480px;object-fit:contain;border-radius:12px;margin:12px 0;background:#09060e}
 .member{border-top:1px solid #49305f;padding:12px 0}.active-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c58aff;box-shadow:0 0 6px #c58aff,0 0 13px #9b54dc;vertical-align:middle;margin-right:7px;animation:jeffePulse 1.8s ease-in-out infinite}.active-label{font-size:12px;color:#d8b5ff;margin-left:8px}@keyframes jeffePulse{0%,100%{opacity:.65;box-shadow:0 0 5px #c58aff}50%{opacity:1;box-shadow:0 0 8px #c58aff,0 0 17px #9b54dc}}
-.message-friend{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #49305f;cursor:pointer}.message-friend:last-child{border-bottom:0}.message-friend .avatar{width:54px;height:54px;flex:0 0 54px}.message-friend-info{min-width:0;flex:1}.message-friend-name{font-weight:bold;color:#f0dcff}.message-friend-preview{font-size:13px;color:#bda9d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.message-friend-time{font-size:11px;color:#a996b8}.message-bubble{padding:10px 12px;border-radius:16px;margin:8px 0;overflow-wrap:anywhere;color:#fff;max-width:88%}.message-mine{background:#8b35d6;margin-left:12%;border-bottom-right-radius:5px}.message-theirs{background:#542477;margin-right:12%;border-bottom-left-radius:5px}
+.call-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.call-actions button{flex:1}.call-overlay{position:fixed;inset:0;z-index:200;background:rgba(5,3,9,.96);display:none;align-items:center;justify-content:center;padding:18px}.call-overlay.active{display:flex}.call-card{width:min(520px,100%);background:#21152f;border:1px solid #8053a8;border-radius:18px;padding:18px;text-align:center}.call-video{width:100%;max-height:55vh;background:#09060e;border-radius:14px;object-fit:cover}.call-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}.message-friend{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #49305f;cursor:pointer}.message-friend:last-child{border-bottom:0}.message-friend .avatar{width:54px;height:54px;flex:0 0 54px}.message-friend-info{min-width:0;flex:1}.message-friend-name{font-weight:bold;color:#f0dcff}.message-friend-preview{font-size:13px;color:#bda9d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.message-friend-time{font-size:11px;color:#a996b8}.message-bubble{padding:10px 12px;border-radius:16px;margin:8px 0;overflow-wrap:anywhere;color:#fff;max-width:88%}.message-mine{background:#8b35d6;margin-left:12%;border-bottom-right-radius:5px}.message-theirs{background:#542477;margin-right:12%;border-bottom-left-radius:5px}
 .reaction-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.reaction-button{background:#30213f;border:1px solid #65418a;padding:8px 10px;font-size:15px;margin:0}.reaction-button.reaction-selected{background:#65418a;border-color:#d5a5ff;box-shadow:0 0 8px #9b54dc}
 .message-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.message-reaction-button{background:rgba(20,10,30,.45);border:1px solid #a77acb;border-radius:16px;padding:4px 8px;font-size:13px;margin:0}.message-reaction-button.reaction-selected{background:#a45be0;border-color:#f0d7ff}
 .story-viewer{position:fixed;inset:0;z-index:100;background:rgba(6,3,10,.96);display:none;align-items:center;justify-content:center;padding:18px}
@@ -91,7 +91,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="notificationsPage" class="page"><h2 class="page-heading">Notifications</h2><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Your activity</h3><button class="secondary" type="button" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList"><p class="small">Loading notifications...</p></div></div></div>
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
-<div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><div class="small">Send an animated GIF</div><input id="messageGif" type="file" accept="image/gif"><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
+<div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div class="call-actions"><button type="button" class="secondary" onclick="startJefeCall('audio')">📞 Audio call</button><button type="button" class="secondary" onclick="startJefeCall('video')">📹 Video call</button></div><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><div class="small">Send an animated GIF</div><input id="messageGif" type="file" accept="image/gif"><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
 <div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting, having real conversations, and inviting real members.</p><div class="rank-card"><div class="rank-top"><div class="rank-emblem" id="myRankBadge">🌱</div><div><div class="rank-name" id="myRankName">Rookie</div><div class="rank-meta" id="myRankMeta">Level 0 · 0 points</div></div></div><div class="rank-track"><div class="rank-fill" id="rankProgressFill"></div></div><div class="rank-next" id="rankNextText">100 points to Prospect 🔰</div></div></div>
 <div class="panel"><h3>🏅 BADGES & ACHIEVEMENTS</h3><p class="small">Earn permanent badges as you build your EL JEFE reputation.</p><div id="jefeBadges" class="member">Loading achievements…</div></div>
 <div class="panel"><h3>🎯 CHALLENGES</h3><p class="small">Complete goals to earn JEFE Points. Progress refreshes daily and weekly.</p><div id="jefeChallenges" class="member">Loading challenges…</div></div>
@@ -99,7 +99,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div class="panel"><h3>👀 WHO'S CHECKING YOUR CONTENT</h3><p class="small">See who viewed your posts. A view counts when a post is actually on screen.</p><div id="postViewActivity">Loading content activity...</div></div><div class="panel"><h3>🕵️ WHO'S SNOOPING ON YOU</h3><p class="small">See who visits your profile and how often.</p><div id="profileViewActivity">Loading profile visitors...</div></div><div class="panel"><h3>✈️ WHO JEFE'D YOUR CONTENT</h3><div id="repostActivity">Loading JEFE IT activity...</div></div><div class="panel" id="jefeInvitePanel"><h3>👑 JEFE INVITES</h3><p>Bring your people to EL JEFE. Earn <strong>100 JEFE Points</strong> for every verified new member who joins with your link.</p><p class="small">Your invite code</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="myInviteCode">Loading...</strong><button type="button" class="secondary" onclick="copyJefeInvite()">Copy invite link</button></div><p>Successful invites: <strong id="myReferralCount">0</strong></p><p>Points earned from invites: <strong id="myReferralPoints">0</strong></p><p class="small" id="inviteShareStatus">Invite friends who haven't joined EL JEFE yet.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
 </section>
-</main>
+<div id="jefeCallOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-label="EL JEFE call"><div class="call-card"><h2 id="jefeCallTitle">EL JEFE Call</h2><p id="jefeCallStatus" class="small">Connecting…</p><video id="jefeRemoteVideo" class="call-video" autoplay playsinline></video><video id="jefeLocalVideo" class="call-video" autoplay playsinline muted style="max-height:20vh;margin-top:8px"></video><div class="call-controls"><button id="jefeMuteBtn" type="button" class="secondary" onclick="toggleJefeMute()">Mute</button><button id="jefeCameraBtn" type="button" class="secondary" onclick="toggleJefeCamera()">Camera off</button><button type="button" onclick="endJefeCall()" style="background:#b52d54">Hang up</button></div><div id="jefeIncomingActions" class="call-controls hidden"><button type="button" onclick="acceptJefeCall()">Accept</button><button type="button" class="secondary" onclick="declineJefeCall()">Decline</button></div></div></div></main>
 <div id="storyViewer" class="story-viewer" role="dialog" aria-modal="true" aria-label="Story viewer">
  <div class="story-viewer-inner">
   <div class="story-viewer-top"><button class="story-viewer-close" type="button" onclick="closeStoryViewer()">✕</button><div><button class="story-viewer-nav" type="button" onclick="previousStory()">‹</button><button class="story-viewer-nav" type="button" onclick="nextStory()">›</button></div></div>
@@ -1318,6 +1318,98 @@ async function searchMessageMembers(){
   row.append(block);box.append(row);
  });
 }
+
+let jefeCallChannel=null,jefePeer=null,jefeLocalStream=null,jefeCallState=null,jefePendingOffer=null,jefeQueuedCandidates=[];
+const jefeIceServers=[{urls:"stun:stun.l.google.com:19302"}];
+function jefePairTopic(a,b){return "jefe-call:"+[a,b].sort().join(":");}
+async function setupJefeCallChannel(peerId){
+ if(jefeCallChannel)await db.removeChannel(jefeCallChannel);
+ jefeCallChannel=db.channel(jefePairTopic(currentUser.id,peerId),{config:{private:true}});
+ jefeCallChannel.on("broadcast",{event:"signal"},({payload})=>handleJefeCallSignal(payload));
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error("Call signaling timed out. Check the call setup SQL.")),10000);
+  jefeCallChannel.subscribe(status=>{if(status==="SUBSCRIBED"){clearTimeout(timer);resolve();}else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timer);reject(new Error("Secure call signaling isn't authorized. Run the call setup SQL."));}});
+ });
+}
+async function sendJefeSignal(kind,data={}){
+ if(!jefeCallChannel||!jefeCallState)return;
+ await jefeCallChannel.send({type:"broadcast",event:"signal",payload:{from:currentUser.id,to:jefeCallState.peerId,kind,...data}});
+}
+async function startJefeCall(mode){
+ if(!activeConversationId||!currentUser)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){say("This browser doesn't support calls. Try the latest Safari or Chrome.");return;}
+ try{
+  jefeCallState={peerId:activeConversationId,mode,initiator:true};
+  await setupJefeCallChannel(activeConversationId);
+  jefeLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:mode==="video"});
+  jefePeer=new RTCPeerConnection({iceServers:jefeIceServers});
+  jefeLocalStream.getTracks().forEach(t=>jefePeer.addTrack(t,jefeLocalStream));
+  wireJefePeer();
+  const offer=await jefePeer.createOffer();await jefePeer.setLocalDescription(offer);
+  await sendJefeSignal("offer",{description:offer,mode});
+  showJefeCall("Calling "+activeConversationName+"…",mode);
+ }catch(e){say("Couldn't start call: "+e.message);await cleanupJefeCall();}
+}
+function wireJefePeer(){
+ jefePeer.onicecandidate=e=>{if(e.candidate)sendJefeSignal("candidate",{candidate:e.candidate});};
+ jefePeer.ontrack=e=>{const v=document.getElementById("jefeRemoteVideo");v.srcObject=e.streams[0];};
+ jefePeer.onconnectionstatechange=()=>{const st=jefePeer?.connectionState;if(st==="connected")document.getElementById("jefeCallStatus").textContent="Connected";if(st==="failed"||st==="disconnected")document.getElementById("jefeCallStatus").textContent="Connection interrupted. Trying to reconnect…";};
+}
+function showJefeCall(title,mode){
+ document.getElementById("jefeCallTitle").textContent=mode==="video"?"📹 Video call":"📞 Audio call";
+ document.getElementById("jefeCallStatus").textContent=title;
+ document.getElementById("jefeLocalVideo").srcObject=jefeLocalStream;
+ document.getElementById("jefeLocalVideo").style.display=mode==="video"?"block":"none";
+ document.getElementById("jefeRemoteVideo").style.display=mode==="video"?"block":"none";
+ document.getElementById("jefeCallOverlay").classList.add("active");
+}
+async function handleJefeCallSignal(p){
+ if(!p||p.to!==currentUser?.id||!p.from)return;
+ if(p.kind==="offer"){
+  if(jefeCallState){await db.channel(jefePairTopic(currentUser.id,p.from)).send({type:"broadcast",event:"signal",payload:{from:currentUser.id,to:p.from,kind:"busy"}});return;}
+  jefeCallState={peerId:p.from,mode:p.mode||"audio",initiator:false};
+  jefePendingOffer=p.description;
+  const {data}=await db.from("profiles").select("display_name,username").eq("id",p.from).maybeSingle();
+  document.getElementById("jefeCallTitle").textContent=p.mode==="video"?"📹 Incoming video call":"📞 Incoming audio call";
+  document.getElementById("jefeCallStatus").textContent="Incoming call"+(data?" from "+(data.display_name||data.username||"member"):"");
+  document.getElementById("jefeIncomingActions").classList.remove("hidden");
+  document.getElementById("jefeLocalVideo").style.display="none";document.getElementById("jefeRemoteVideo").style.display="none";
+  document.getElementById("jefeCallOverlay").classList.add("active");
+ }else if(p.kind==="candidate"&&jefePeer){
+  if(jefePeer.remoteDescription)try{await jefePeer.addIceCandidate(p.candidate);}catch(e){console.warn(e);}else jefeQueuedCandidates.push(p.candidate);
+ }else if(p.kind==="answer"&&jefePeer){
+  await jefePeer.setRemoteDescription(p.description);
+  for(const c of jefeQueuedCandidates.splice(0))await jefePeer.addIceCandidate(c);
+ }else if(p.kind==="hangup"||p.kind==="decline"||p.kind==="busy"){
+  document.getElementById("jefeCallStatus").textContent=p.kind==="busy"?"Member is busy":"Call ended";
+  setTimeout(cleanupJefeCall,900);
+ }
+}
+async function acceptJefeCall(){
+ try{
+  document.getElementById("jefeIncomingActions").classList.add("hidden");
+  await setupJefeCallChannel(jefeCallState.peerId);
+  jefeLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:jefeCallState.mode==="video"});
+  jefePeer=new RTCPeerConnection({iceServers:jefeIceServers});jefeLocalStream.getTracks().forEach(t=>jefePeer.addTrack(t,jefeLocalStream));wireJefePeer();
+  await jefePeer.setRemoteDescription(jefePendingOffer);
+  for(const c of jefeQueuedCandidates.splice(0))await jefePeer.addIceCandidate(c);
+  const answer=await jefePeer.createAnswer();await jefePeer.setLocalDescription(answer);await sendJefeSignal("answer",{description:answer});
+  showJefeCall("Connecting…",jefeCallState.mode);
+ }catch(e){say("Couldn't accept call: "+e.message);await cleanupJefeCall();}
+}
+async function declineJefeCall(){await sendJefeSignal("decline");await cleanupJefeCall();}
+async function endJefeCall(){await sendJefeSignal("hangup");await cleanupJefeCall();}
+function toggleJefeMute(){if(!jefeLocalStream)return;const t=jefeLocalStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;document.getElementById("jefeMuteBtn").textContent=t.enabled?"Mute":"Unmute";}}
+function toggleJefeCamera(){if(!jefeLocalStream)return;const t=jefeLocalStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;document.getElementById("jefeCameraBtn").textContent=t.enabled?"Camera off":"Camera on";}}
+async function cleanupJefeCall(){
+ if(jefeLocalStream)jefeLocalStream.getTracks().forEach(t=>t.stop());
+ jefeLocalStream=null;if(jefePeer){jefePeer.close();jefePeer=null;}
+ if(jefeCallChannel){await db.removeChannel(jefeCallChannel);jefeCallChannel=null;}
+ jefeCallState=null;jefePendingOffer=null;jefeQueuedCandidates=[];
+ document.getElementById("jefeRemoteVideo").srcObject=null;document.getElementById("jefeLocalVideo").srcObject=null;
+ document.getElementById("jefeCallOverlay").classList.remove("active");document.getElementById("jefeIncomingActions").classList.add("hidden");
+}
+
 async function loadMessageFriends(){
  if(!currentUser)return;
  const box=document.getElementById("messageFriends");
