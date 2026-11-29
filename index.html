@@ -57,7 +57,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .filter-adjust{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin:10px 0}
 .filter-adjust label{font-size:13px;color:#d8c5e8}
 .filter-adjust input{grid-column:1/-1;margin:0;padding:0;accent-color:#b77aff}
-</style>
+.rank-card{margin-top:12px;padding:13px;border:1px solid #65418a;border-radius:12px;background:linear-gradient(135deg,#28143b,#171020)}.rank-top{display:flex;align-items:center;gap:12px}.rank-emblem{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;font-size:30px;background:#49305f;border:2px solid #c58aff;flex:0 0 58px}.rank-name{font-size:20px;font-weight:bold;color:#e4c4ff}.rank-meta{font-size:12px;color:#bda9d1;margin-top:4px}.rank-track{height:10px;background:#100b18;border-radius:99px;overflow:hidden;margin:12px 0 5px;border:1px solid #49305f}.rank-fill{height:100%;width:0;background:linear-gradient(90deg,#9b54dc,#f0c4ff);border-radius:99px;transition:width .3s}.rank-next{font-size:12px;color:#cbb6df}</style>
 </head>
 <body>
 <header>
@@ -81,7 +81,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
 <div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
-<div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting, having real conversations, and inviting real members.</p></div>
+<div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting, having real conversations, and inviting real members.</p><div class="rank-card"><div class="rank-top"><div class="rank-emblem" id="myRankBadge">🌱</div><div><div class="rank-name" id="myRankName">Rookie</div><div class="rank-meta" id="myRankMeta">Level 0 · 0 points</div></div></div><div class="rank-track"><div class="rank-fill" id="rankProgressFill"></div></div><div class="rank-next" id="rankNextText">100 points to Prospect 🔰</div></div></div>
 <div class="panel" id="jefeInvitePanel"><h3>👑 JEFE INVITES</h3><p>Bring your people to EL JEFE. Earn <strong>100 JEFE Points</strong> for every verified new member who joins with your link.</p><p class="small">Your invite code</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="myInviteCode">Loading...</strong><button type="button" class="secondary" onclick="copyJefeInvite()">Copy invite link</button></div><p>Successful invites: <strong id="myReferralCount">0</strong></p><p>Points earned from invites: <strong id="myReferralPoints">0</strong></p><p class="small" id="inviteShareStatus">Invite friends who haven't joined EL JEFE yet.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
 </section>
@@ -342,13 +342,40 @@ async function loadJefePoints(){
  const basePoints=error?0:(Number(data)||0);
  const stats=await db.rpc("get_my_referral_stats");
  const referralPoints=stats.error?0:(Number(stats.data?.points)||0);
- document.getElementById("myJefePoints").textContent=basePoints+referralPoints;
+ const totalPoints=basePoints+referralPoints;
+ document.getElementById("myJefePoints").textContent=totalPoints;
+ updateJefeRank(totalPoints);
  if(!stats.error){
   document.getElementById("myInviteCode").textContent=stats.data.code||"Unavailable";
   document.getElementById("myReferralCount").textContent=Number(stats.data.referrals)||0;
   document.getElementById("myReferralPoints").textContent=referralPoints;
  }
 }
+const JEFE_RANKS=[
+ {name:"Rookie",badge:"🌱"},
+ {name:"Prospect",badge:"🔰"},
+ {name:"Hustler",badge:"💸"},
+ {name:"Grinder",badge:"⚡"},
+ {name:"Player",badge:"🎯"},
+ {name:"Boss",badge:"👑"},
+ {name:"Big Boss",badge:"💎"},
+ {name:"Shot Caller",badge:"🥶"},
+ {name:"Don",badge:"🦁"},
+ {name:"Legend",badge:"🏆"},
+ {name:"JEFE",badge:"🔥"}
+];
+function updateJefeRank(points){
+ const safePoints=Math.max(0,Number(points)||0);
+ const level=Math.min(10,Math.floor(safePoints/100));
+ const rank=JEFE_RANKS[level];
+ document.getElementById("myRankBadge").textContent=rank.badge;
+ document.getElementById("myRankName").textContent=rank.name;
+ document.getElementById("myRankMeta").textContent="Level "+level+" · "+safePoints.toLocaleString()+" points";
+ const progress=level===10?100:safePoints%100;
+ document.getElementById("rankProgressFill").style.width=progress+"%";
+ document.getElementById("rankNextText").textContent=level===10?"🔥 You reached JEFE status. The crown is yours!":(100-progress)+" points to "+JEFE_RANKS[level+1].name+" "+JEFE_RANKS[level+1].badge;
+}
+
 async function copyJefeInvite(){
  if(!currentUser)return;
  const code=document.getElementById("myInviteCode").textContent;
