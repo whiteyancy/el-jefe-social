@@ -1375,8 +1375,8 @@ async function handleJefeCallSignal(p){
   document.getElementById("jefeIncomingActions").classList.remove("hidden");
   document.getElementById("jefeLocalVideo").style.display="none";document.getElementById("jefeRemoteVideo").style.display="none";
   document.getElementById("jefeCallOverlay").classList.add("active");
- }else if(p.kind==="candidate"&&jefePeer){
-  if(jefePeer.remoteDescription)try{await jefePeer.addIceCandidate(p.candidate);}catch(e){console.warn(e);}else jefeQueuedCandidates.push(p.candidate);
+ }else if(p.kind==="candidate"){
+  if(jefePeer?.remoteDescription)try{await jefePeer.addIceCandidate(p.candidate);}catch(e){console.warn(e);}else jefeQueuedCandidates.push(p.candidate);
  }else if(p.kind==="answer"&&jefePeer){
   await jefePeer.setRemoteDescription(p.description);
   for(const c of jefeQueuedCandidates.splice(0))await jefePeer.addIceCandidate(c);
