@@ -175,6 +175,23 @@ async function loadNotificationCount(){
  badge.textContent=n>99?"99+":String(n);
  badge.hidden=n===0;
 }
+function jefeNotificationTime(value){
+ const date=new Date(value);
+ const seconds=Math.max(0,Math.floor((Date.now()-date.getTime())/1000));
+ if(seconds<60)return "Just now";
+ if(seconds<3600)return Math.floor(seconds/60)+"m ago";
+ if(seconds<86400)return Math.floor(seconds/3600)+"h ago";
+ if(seconds<604800)return Math.floor(seconds/86400)+"d ago";
+ return date.toLocaleDateString();
+}
+function jefeNotificationKind(type){
+ const kinds={
+  like:["❤️","Like"],comment:["💬","Comment"],follow:["👤","New follower"],
+  message:["✉️","Message"],mention:["📣","Mention"],repost:["✈️","JEFE IT"],
+  reply:["↩️","Reply"],tag:["🏷️","Tag"]
+ };
+ return kinds[type]||["🔔","Activity"];
+}
 async function loadNotifications(){
  if(!currentUser)return;
  const box=document.getElementById("notificationsList");
@@ -182,42 +199,50 @@ async function loadNotifications(){
  const {data,error}=await db.from("notifications").select("id,type,body,actor_id,post_id,message_id,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
  if(error){box.textContent="Couldn't load notifications: "+error.message;return;}
  const rows=data||[];
- if(!rows.length){box.textContent="You're all caught up. 👑";return;}
+ box.replaceChildren();
+ if(!rows.length){
+  const empty=document.createElement("p");empty.className="small";empty.textContent="You're all caught up. 👑";
+  box.append(empty);return;
+ }
  const actorIds=[...new Set(rows.map(n=>n.actor_id).filter(Boolean))];
  let names={};
  if(actorIds.length){
   const {data:profiles}=await db.from("profiles").select("id,display_name,username").in("id",actorIds);
   (profiles||[]).forEach(p=>names[p.id]=p.display_name||p.username||"EL JEFE member");
  }
- box.replaceChildren();
  rows.forEach(n=>{
   const row=document.createElement("div");
   row.className="member";
-  row.style.cursor=n.post_id||n.message_id?"pointer":"default";
-  if(!n.read_at)row.style.background="rgba(155,84,220,.12)";
-  const title=document.createElement("div");
-  title.style.fontWeight="bold";
-  title.textContent=(names[n.actor_id]||"EL JEFE member")+" "+(n.body||"");
-  const date=document.createElement("div");
-  date.className="small";
-  date.textContent=new Date(n.created_at).toLocaleString();
-  row.append(title,date);
-  if(!n.read_at){
-   const read=document.createElement("button");
-   read.className="secondary";
-   read.textContent="Mark read";
-   read.onclick=async e=>{
-    e.stopPropagation();
-    const {error}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("recipient_id",currentUser.id);
-    if(!error){row.style.background="";read.remove();await loadNotificationCount();}
-   };
-   row.append(read);
-  }
-  if(n.type==="message"){
-   row.onclick=()=>openConversation(n.actor_id,names[n.actor_id]||"Member");
-  }else if(n.post_id){
-   row.onclick=()=>{showPage("homePage",document.querySelector('#bottomNav button[data-page="homePage"]'));loadFeed();};
-  }
+  row.style.display="flex";row.style.alignItems="center";row.style.gap="12px";
+  row.style.padding="12px";row.style.margin="8px 0";
+  row.style.borderRadius="12px";row.style.cursor="pointer";
+  row.style.background=n.read_at?"rgba(255,255,255,.035)":"rgba(155,84,220,.16)";
+  row.style.border=n.read_at?"1px solid rgba(255,255,255,.08)":"1px solid rgba(180,120,255,.35)";
+  const [emoji,label]=jefeNotificationKind(n.type);
+  const icon=document.createElement("div");icon.textContent=emoji;
+  icon.style.fontSize="22px";icon.style.width="32px";icon.style.flexShrink="0";icon.style.textAlign="center";
+  const content=document.createElement("div");content.style.flex="1";content.style.minWidth="0";
+  const heading=document.createElement("div");heading.style.fontWeight="700";
+  heading.textContent=(names[n.actor_id]||"EL JEFE member")+" · "+label;
+  const body=document.createElement("div");body.className="small";
+  body.textContent=n.body||"You have a new notification.";
+  const time=document.createElement("div");time.className="small";
+  time.textContent=jefeNotificationTime(n.created_at);
+  content.append(heading,body,time);
+  const dot=document.createElement("span");
+  if(!n.read_at){dot.textContent="●";dot.style.color="#c58aff";dot.setAttribute("aria-label","Unread");}
+  row.append(icon,content,dot);
+  row.onclick=async()=>{
+   if(!n.read_at){
+    const {error:readError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("recipient_id",currentUser.id);
+    if(readError){say("Couldn't update notification: "+readError.message);return;}
+    n.read_at=new Date().toISOString();
+    await loadNotificationCount();
+   }
+   if(n.type==="message"&&n.actor_id)openConversation(n.actor_id,names[n.actor_id]||"Member");
+   else if(n.post_id){showPage("homePage",document.querySelector('#bottomNav button[data-page="homePage"]'));loadFeed();}
+   else loadNotifications();
+  };
   box.append(row);
  });
 }
