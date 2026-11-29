@@ -72,7 +72,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <input id="password" type="password" placeholder="Password">
 <input id="signupName" placeholder="Display name for new account">
 <button onclick="signup()">Create account</button>
-<button class="secondary" id="loginBtn" type="button">Log in</button>
+<button class="secondary" id="loginBtn" type="button" onclick="login()">Log in</button>
 </div>
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
@@ -237,20 +237,14 @@ function stopPresence(){
 }
 
 
-// Wire login directly so Safari still handles the button even if inline handlers are blocked.
-document.addEventListener("DOMContentLoaded",()=>{
- const btn=document.getElementById("loginBtn");
- if(btn){
-  btn.addEventListener("click",function(e){e.preventDefault();login();});
- }
- const email=document.getElementById("email");
- const password=document.getElementById("password");
- if(email&&password){
-  [email,password].forEach(el=>el.addEventListener("keydown",e=>{
-   if(e.key==="Enter"){e.preventDefault();login();}
-  }));
- }
-});
+// The script is at the end of the page, so wire the controls immediately.
+const loginEmail=document.getElementById("email");
+const loginPassword=document.getElementById("password");
+if(loginEmail&&loginPassword){
+ [loginEmail,loginPassword].forEach(el=>el.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();login();}
+ }));
+}
 
 function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
