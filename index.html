@@ -217,8 +217,12 @@ async function loadNotifications(){
   const note=document.createElement("p");note.className="small";note.textContent="When something happens, you'll see it here.";
   empty.append(icon,title,note);box.append(empty);return;
  }
- const actorIds=[...new Set(filtered.map(n=>n.actor_id).filter(Boolean))];let names={};
- if(actorIds.length){const {data:profiles}=await db.from("profiles").select("id,display_name,username,avatar_url").in("id",actorIds);(profiles||[]).forEach(p=>names[p.id]={name:p.display_name||p.username||"EL JEFE member",avatar:p.avatar_url||""});}
+ const actorIds=[...new Set(filtered.map(n=>n.actor_id).filter(Boolean).map(id=>String(id)))];let names={};
+ if(actorIds.length){
+  const profileResult=await db.from("profiles").select("id,display_name,username,avatar_url").in("id",actorIds);
+  if(profileResult.error){console.error("Notification profile lookup failed:",profileResult.error);say("Notifications loaded, but profile photos couldn't be fetched: "+profileResult.error.message);}
+  (profileResult.data||[]).forEach(p=>names[String(p.id)]={name:p.display_name||p.username||"EL JEFE member",avatar:p.avatar_url||""});
+ }
  filtered.forEach(n=>{
   const row=document.createElement("div");row.className="member notification-row";
   row.style.display="flex";row.style.alignItems="center";row.style.gap="12px";row.style.padding="14px 12px";row.style.margin="8px 0";row.style.borderRadius="14px";row.style.cursor="pointer";
@@ -226,9 +230,10 @@ async function loadNotifications(){
   const [emoji,label]=jefeNotificationKind(n.type);
   const icon=document.createElement("div");icon.textContent=emoji;icon.style.fontSize="23px";icon.style.width="40px";icon.style.height="40px";icon.style.display="grid";icon.style.placeItems="center";icon.style.flexShrink="0";icon.style.borderRadius="50%";icon.style.background="rgba(155,84,220,.2)";
   const content=document.createElement("div");content.style.flex="1";content.style.minWidth="0";
-  const profile=names[n.actor_id]||{name:"EL JEFE member",avatar:""};
+  const profile=names[String(n.actor_id)]||{name:"EL JEFE member",avatar:""};
   const titleLine=document.createElement("div");titleLine.style.display="flex";titleLine.style.alignItems="center";titleLine.style.gap="8px";
-  const avatar=document.createElement("img");avatar.className="notification-avatar";avatar.alt="";if(profile.avatar)avatar.src=profile.avatar;else avatar.hidden=true;
+  const avatar=document.createElement("img");avatar.className="notification-avatar";avatar.alt="";avatar.width=34;avatar.height=34;avatar.style.width="34px";avatar.style.height="34px";avatar.style.minWidth="34px";avatar.style.borderRadius="50%";avatar.style.objectFit="cover";
+  if(profile.avatar){avatar.src=profile.avatar;avatar.onerror=()=>{avatar.hidden=true;};}else{avatar.hidden=true;}
   const heading=document.createElement("div");heading.style.fontWeight="700";heading.textContent=profile.name+" · "+label;titleLine.append(avatar,heading);
   const body=document.createElement("div");body.className="small";body.textContent=n.body||"You have a new notification.";
   const time=document.createElement("div");time.className="small";time.style.marginTop="5px";time.textContent=jefeNotificationTime(n.created_at);
