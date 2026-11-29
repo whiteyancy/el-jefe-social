@@ -926,8 +926,19 @@ async function jefeIt(post,button){
  const {data:existing,error:checkError}=await db.from("posts").select("id").eq("user_id",currentUser.id).eq("shared_post_id",originalId).maybeSingle();
  if(checkError){say("Could not check your shares: "+checkError.message);button.disabled=false;button.textContent="✈️ JEFE IT";return;}
  if(existing){say("You already JEFE'd this post. 👑");button.textContent="✓ JEFE'd";return;}
- const {error}=await db.from("posts").insert({user_id:currentUser.id,content:"",shared_post_id:originalId});
- if(error){say("Could not JEFE IT: "+error.message);button.disabled=false;button.textContent="✈️ JEFE IT";return;}
+ const {error}=await db.from("posts").insert({
+  user_id:currentUser.id,
+  content:post.content||"✈️ JEFE'd this post",
+  image_url:post.image_url||null,
+  media_type:post.media_type||null,
+  media_filter:post.media_filter||null,
+  location:post.location||null,
+  shared_post_id:originalId
+ });
+ if(error){
+  say("Could not JEFE IT: "+error.message+(error.code?" ["+error.code+"]":""));
+  button.disabled=false;button.textContent="✈️ JEFE IT";return;
+ }
  say("You JEFE'd that post to your feed! ✈️👑");
  await loadFeed();
 }
