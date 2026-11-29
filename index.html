@@ -371,7 +371,7 @@ async function claimPendingJefeReferral(){
  const {data,error}=await db.rpc("claim_jefe_referral",{p_code:code});
  if(error){say("Referral couldn't be applied: "+error.message);return;}
  localStorage.removeItem("jefe_pending_referral");
- if(data?.claimed){say("Invite confirmed! Your friend earned 100 JEFE Points for bringing you in. 👑");}
+ if(data?.claimed){say("Invite confirmed! Your inviter earned 100 JEFE Points for bringing you to EL JEFE. 👑");}
  else if(data?.reason){say(data.reason);}
  await loadJefePoints();
 }
