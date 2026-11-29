@@ -77,12 +77,12 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
 <div id="homePage" class="page active"><h2 class="page-heading">Home 👑</h2><section class="panel" id="storiesPanel"><div class="stories-heading"><h3>Stories</h3><button type="button" class="secondary" onclick="toggleStoryComposer()">＋ Add to story</button></div><p class="small">Stories disappear after 24 hours.</p><div id="storyComposer" class="hidden"><input id="storyMedia" type="file" accept="image/*,video/*"><label class="small" for="storyMusic">🎵 Add music (optional — choose an audio file)</label><input id="storyMusic" type="file" accept="audio/*"><input id="storyMusicTitle" maxlength="80" placeholder="Song title or artist (optional)"><input id="storyCaption" maxlength="180" placeholder="Add a story caption (optional)"><button type="button" onclick="publishStory()">＋ Share story</button></div><div id="storiesList"><p class="small">Loading stories...</p></div></section><h3>Community Feed</h3><div id="feed"></div></div>
-<div id="notificationsPage" class="page"><h2 class="page-heading">Notifications 🔔</h2><div class="panel"><p>Notifications will appear here as activity features are connected.</p><p class="small">This is the notification screen shell; live alerts are not wired up yet.</p></div></div>
+<div id="notificationsPage" class="page"><h2 class="page-heading">Notifications</h2><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Your activity</h3><button class="secondary" type="button" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList"><p class="small">Loading notifications...</p></div></div></div>
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
 <div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
 <div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting and having real conversations.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
-<nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications">J</button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
+<nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
 </section>
 </main>
 
@@ -138,6 +138,71 @@ async function loadBlockedMembers(){
  });
 }
 
+
+async function loadNotificationCount(){
+ if(!currentUser)return;
+ const badge=document.getElementById("notificationBadge");
+ if(!badge)return;
+ const {count,error}=await db.from("notifications").select("id",{count:"exact",head:true}).eq("recipient_id",currentUser.id).is("read_at",null);
+ if(error){badge.hidden=true;return;}
+ const n=Number(count)||0;
+ badge.textContent=n>99?"99+":String(n);
+ badge.hidden=n===0;
+}
+async function loadNotifications(){
+ if(!currentUser)return;
+ const box=document.getElementById("notificationsList");
+ if(!box)return;
+ const {data,error}=await db.from("notifications").select("id,type,body,actor_id,post_id,message_id,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ if(error){box.textContent="Couldn't load notifications: "+error.message;return;}
+ const rows=data||[];
+ if(!rows.length){box.textContent="You're all caught up. 👑";return;}
+ const actorIds=[...new Set(rows.map(n=>n.actor_id).filter(Boolean))];
+ let names={};
+ if(actorIds.length){
+  const {data:profiles}=await db.from("profiles").select("id,display_name,username").in("id",actorIds);
+  (profiles||[]).forEach(p=>names[p.id]=p.display_name||p.username||"EL JEFE member");
+ }
+ box.replaceChildren();
+ rows.forEach(n=>{
+  const row=document.createElement("div");
+  row.className="member";
+  row.style.cursor=n.post_id||n.message_id?"pointer":"default";
+  if(!n.read_at)row.style.background="rgba(155,84,220,.12)";
+  const title=document.createElement("div");
+  title.style.fontWeight="bold";
+  title.textContent=(names[n.actor_id]||"EL JEFE member")+" "+(n.body||"");
+  const date=document.createElement("div");
+  date.className="small";
+  date.textContent=new Date(n.created_at).toLocaleString();
+  row.append(title,date);
+  if(!n.read_at){
+   const read=document.createElement("button");
+   read.className="secondary";
+   read.textContent="Mark read";
+   read.onclick=async e=>{
+    e.stopPropagation();
+    const {error}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("recipient_id",currentUser.id);
+    if(!error){row.style.background="";read.remove();await loadNotificationCount();}
+   };
+   row.append(read);
+  }
+  if(n.type==="message"){
+   row.onclick=()=>openConversation(n.actor_id,names[n.actor_id]||"Member");
+  }else if(n.post_id){
+   row.onclick=()=>{showPage("homePage",document.querySelector('#bottomNav button[data-page="homePage"]'));loadFeed();};
+  }
+  box.append(row);
+ });
+}
+async function markAllNotificationsRead(){
+ if(!currentUser)return;
+ const {error}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",currentUser.id).is("read_at",null);
+ if(error){say("Couldn't mark notifications read: "+error.message);return;}
+ say("All notifications marked read.");
+ await loadNotifications();
+ await loadNotificationCount();
+}
 
 async function sharePlatform(){
  const shareData={title:"EL JEFE",text:"Join EL JEFE — everybody has a voice. You don't have to agree with everybody, but everybody deserves a voice.",url:"https://whiteyancy.github.io/el-jefe-social/"};
@@ -199,6 +264,7 @@ function showApp(user){
  loadFeed();
  loadStories();
  loadMembers();
+ loadNotificationCount();
 }
 
 function showLogin(){
@@ -1021,6 +1087,8 @@ async function toggleFollow(id,isFollowing){
  say(isFollowing?"Member unfollowed.":"You're following this member!");
  loadMembers();
 }
+
+setInterval(()=>{if(currentUser)loadNotificationCount();},15000);
 
 db.auth.getSession().then(({data,error})=>{
  if(error){say(error.message);return;}
