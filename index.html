@@ -229,13 +229,20 @@ async function markAllNotificationsRead(){
  await loadNotificationCount();
 }
 
-async function sharePlatform(){
- const shareData={title:"EL JEFE",text:"Join EL JEFE — everybody has a voice. You don't have to agree with everybody, but everybody deserves a voice.",url:"https://whiteyancy.github.io/el-jefe-social/"};
+async async function sharePlatform(){
  try{
-  if(navigator.share){await navigator.share(shareData);say("Thanks for sharing EL JEFE! 👑");return;}
-  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(shareData.url);say("EL JEFE link copied! Send it to your people. 💜");return;}
-  window.prompt("Copy this link to share EL JEFE:",shareData.url);
- }catch(error){if(error&&error.name==="AbortError")return;say("Couldn't open sharing. You can copy this link: "+shareData.url);}
+  let code="";
+  if(currentUser){
+   const {data,error}=await db.rpc("get_my_referral_stats");
+   if(!error&&data?.code)code=String(data.code).toUpperCase();
+  }
+  const baseUrl="https://whiteyancy.github.io/el-jefe-social/";
+  const shareUrl=code?baseUrl+"?ref="+encodeURIComponent(code):baseUrl;
+  const shareData={title:"EL JEFE",text:"Join EL JEFE — everybody has a voice. You don't have to agree with everybody, but everybody deserves a voice.",url:shareUrl};
+  if(navigator.share){await navigator.share(shareData);say("Thanks for sharing EL JEFE! 👑 Your invite link was included.");return;}
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(shareUrl);say(code?"Your EL JEFE invite link was copied! Send it to your people. 💜":"EL JEFE link copied! Send it to your people. 💜");return;}
+  window.prompt("Copy this link to share EL JEFE:",shareUrl);
+ }catch(error){if(error&&error.name==="AbortError")return;say("Couldn't open sharing. You can copy this link: "+(code?("https://whiteyancy.github.io/el-jefe-social/?ref="+encodeURIComponent(code)):"https://whiteyancy.github.io/el-jefe-social/"));}
 }
 
 function startPresence(){
