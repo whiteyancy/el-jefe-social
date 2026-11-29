@@ -81,7 +81,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
 <div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
-<div id="profilePage" class="page"><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting and having real conversations.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
+<div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting and having real conversations.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications">J</button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
 </section>
 </main>
@@ -98,6 +98,46 @@ let activeUserIds=new Set();
 let feedTopic="";
 
 function say(message){document.getElementById("message").textContent=message;}
+async function getBlockedIds(){
+ const {data,error}=await db.from("blocked_users").select("blocked_id").eq("blocker_id",currentUser.id);
+ if(error)throw error;
+ return new Set((data||[]).map(x=>x.blocked_id));
+}
+async function blockMember(userId,name){
+ if(!confirm("Block "+name+"? They won't be able to message or follow you, and you won't be able to message or follow them."))return;
+ const {error}=await db.from("blocked_users").insert({blocker_id:currentUser.id,blocked_id:userId});
+ if(error){say("Couldn't block member: "+error.message);return;}
+ if(activeConversationId===userId)showFriendsList();
+ say(name+" has been blocked.");
+ await loadMembers();
+ await loadMessageFriends();
+}
+async function unblockMember(userId,name){
+ const {error}=await db.from("blocked_users").delete().eq("blocker_id",currentUser.id).eq("blocked_id",userId);
+ if(error){say("Couldn't unblock member: "+error.message);return;}
+ say(name+" has been unblocked.");
+ await loadMembers();
+ await loadMessageFriends();
+}
+async function loadBlockedMembers(){
+ const box=document.getElementById("blockedMembers");
+ if(!box||!currentUser)return;
+ const {data:blocks,error}=await db.from("blocked_users").select("blocked_id").eq("blocker_id",currentUser.id);
+ if(error){box.textContent="Couldn't load blocked members: "+error.message;return;}
+ const ids=(blocks||[]).map(x=>x.blocked_id);
+ if(!ids.length){box.textContent="You haven't blocked anyone.";return;}
+ const {data:profiles,error:profileError}=await db.from("profiles").select("id,username,display_name").in("id",ids);
+ if(profileError){box.textContent="Couldn't load blocked profiles: "+profileError.message;return;}
+ box.replaceChildren();
+ (profiles||[]).forEach(p=>{
+  const row=document.createElement("div");row.className="message-friend";
+  const label=document.createElement("span");label.textContent=(p.display_name||p.username||"Member")+" @"+(p.username||"");
+  const btn=document.createElement("button");btn.className="secondary";btn.textContent="Unblock";
+  btn.onclick=()=>unblockMember(p.id,p.display_name||p.username||"Member");
+  row.append(label,btn);box.append(row);
+ });
+}
+
 
 async function sharePlatform(){
  const shareData={title:"EL JEFE",text:"Join EL JEFE — everybody has a voice. You don't have to agree with everybody, but everybody deserves a voice.",url:"https://whiteyancy.github.io/el-jefe-social/"};
@@ -146,7 +186,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
 });
 
-function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="profilePage")loadProfile();if(pageId==="homePage"){loadFeed();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
+function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
 function showApp(user){
  currentUser=user;
@@ -712,7 +752,8 @@ async function loadMembers(){
  .select("id,username,display_name,bio,avatar_url")
  .neq("id",currentUser.id).limit(100);
  if(error){box.textContent="Couldn't load members: "+error.message;return;}
- const filtered=(profiles||[]).filter(p=>(p.display_name||"").toLowerCase().includes(term)||(p.username||"").toLowerCase().includes(term));
+ const blocked=await getBlockedIds();
+ const filtered=(profiles||[]).filter(p=>!blocked.has(p.id)&&((p.display_name||"").toLowerCase().includes(term)||(p.username||"").toLowerCase().includes(term)));
  const {data:follows, error:followError}=await db.from("follows").select("following_id").eq("follower_id",currentUser.id);
  if(followError){box.textContent="Couldn't load follows: "+followError.message;return;}
  const following=new Set((follows||[]).map(f=>f.following_id));
@@ -728,10 +769,12 @@ async function loadMembers(){
   const button=document.createElement("button");
   button.textContent=following.has(p.id)?"Unfollow":"Follow";
   button.onclick=()=>toggleFollow(p.id,following.has(p.id));
+  const blockButton=document.createElement("button");blockButton.className="secondary";blockButton.textContent="Block";
+  blockButton.onclick=()=>blockMember(p.id,p.display_name||p.username||"Member");
   const messageButton=document.createElement("button");
   messageButton.className="secondary";messageButton.textContent="Message";
   messageButton.onclick=()=>openConversation(p.id,p.display_name||p.username||"Member");
-  item.append(name,presence,bio,button,messageButton);box.append(item);
+  item.append(name,presence,bio,button,messageButton,blockButton);box.append(item);
  });
 }
 
@@ -761,9 +804,11 @@ async function searchMessageMembers(){
  if(term.length<1){box.textContent="Type a name or username to find someone.";return;}
  const {data,error}=await db.from("profiles").select("id,username,display_name,avatar_url").neq("id",currentUser.id).or("display_name.ilike.%"+term+"%,username.ilike.%"+term+"%").limit(30);
  if(error){box.textContent="Couldn't search members: "+error.message;return;}
+ const blocked=await getBlockedIds();
+ const visible=(data||[]).filter(p=>!blocked.has(p.id));
  box.replaceChildren();
- if(!data?.length){box.textContent="No members found.";return;}
- data.forEach(p=>{
+ if(!visible.length){box.textContent="No members found.";return;}
+ visible.forEach(p=>{
   const row=document.createElement("div");row.className="message-friend";
   if(p.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
   const info=document.createElement("div");info.className="message-friend-info";
@@ -771,7 +816,8 @@ async function searchMessageMembers(){
   const user=document.createElement("div");user.className="message-friend-preview";user.textContent="@"+(p.username||"");
   info.append(name,user);row.append(info);
   row.onclick=()=>openConversation(p.id,p.display_name||p.username||"Member");
-  box.append(row);
+  const block=document.createElement("button");block.className="secondary";block.textContent="Block";block.onclick=e=>{e.stopPropagation();blockMember(p.id,p.display_name||p.username||"Member");};
+  row.append(block);box.append(row);
  });
 }
 async function loadMessageFriends(){
@@ -785,7 +831,8 @@ async function loadMessageFriends(){
  if(messageResult.error){box.textContent="Couldn't load conversations: "+messageResult.error.message;return;}
  const latest={};
  (messageResult.data||[]).forEach(m=>{const id=m.sender_id===currentUser.id?m.recipient_id:m.sender_id;if(!latest[id])latest[id]=m;});
- const ids=[...new Set([...(followResult.data||[]).map(x=>x.following_id),...Object.keys(latest)])];
+ const blocked=await getBlockedIds();
+ const ids=[...new Set([...(followResult.data||[]).map(x=>x.following_id),...Object.keys(latest)])].filter(id=>!blocked.has(id));
  if(!ids.length){box.textContent="No friends or conversations yet. Tap New Message to find someone.";return;}
  const {data:profiles,error}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);
  if(error){box.textContent="Couldn't load friend profiles: "+error.message;return;}
@@ -816,6 +863,9 @@ function closeConversation(){
 }
 
 async function openConversation(userId,name){
+ if(!currentUser)return;
+ try{const blocked=await getBlockedIds();if(blocked.has(userId)){say("Unblock this member before opening the conversation.");return;}}
+ catch(e){say("Couldn't verify your block list: "+e.message);return;}
  activeConversationId=userId;
  activeConversationName=name;
  document.getElementById("conversationTitle").textContent="Private conversation with "+name+" · 🔥 Checking streak...";
