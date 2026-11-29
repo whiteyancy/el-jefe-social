@@ -607,8 +607,12 @@ async function loadFeed(){
  const {data:posts,error}=await db.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
  if(error){feed.textContent="Couldn't load posts: "+error.message;return;}
  if(!posts||!posts.length){feed.textContent="No posts yet. Be the first!";return;}
- const userIds=[...new Set(posts.map(p=>p.user_id))];
- const postIds=posts.map(p=>p.id);
+ const originalIds=[...new Set(posts.map(p=>p.shared_post_id).filter(Boolean))];
+ const {data:originalRows,error:originalError}=originalIds.length?await db.from("posts").select("*").in("id",originalIds):{data:[],error:null};
+ if(originalError){feed.textContent="Couldn't load shared posts: "+originalError.message;return;}
+ const originals={};(originalRows||[]).forEach(p=>originals[p.id]=p);
+ const userIds=[...new Set([...posts.map(p=>p.user_id),...(originalRows||[]).map(p=>p.user_id)])];
+ const postIds=[...new Set([...posts.map(p=>p.id),...originalIds])];
  const [pr,lr]=await Promise.all([
   db.from("profiles").select("id,display_name,username,bio,avatar_url").in("id",userIds),
   db.from("likes").select("post_id,user_id,reaction").in("post_id",postIds)
@@ -621,7 +625,11 @@ async function loadFeed(){
  feed.replaceChildren();
 
  posts.forEach(post=>{
+  const reposted=!!post.shared_post_id;
+  const original=reposted?originals[post.shared_post_id]:null;
+  const target=original||post;
   const p=profileMap[post.user_id]||{};
+  const originalProfile=profileMap[target.user_id]||{};
   const card=document.createElement("article");
   card.className="post";
   if(p.avatar_url){
@@ -631,32 +639,32 @@ async function loadFeed(){
   }
   const heading=document.createElement("div");
   heading.className="post-name";
-  heading.textContent=(p.display_name||p.username||"EL JEFE member")+(p.username?" @"+p.username:"");
+  heading.textContent=(p.display_name||p.username||"EL JEFE member")+(p.username?" @"+p.username:"")+(reposted?" ✈️ JEFE'd this post":"");
   const bio=document.createElement("div");
-  bio.className="profile-bio small";bio.textContent=p.bio||"";
+  bio.className="profile-bio small";bio.textContent=reposted?"":(p.bio||"");
   const date=document.createElement("div");
   date.className="post-date";date.textContent=new Date(post.created_at).toLocaleString();
   const content=document.createElement("div");
-  content.className="post-content";content.textContent=post.content||"";
-  card.append(heading,bio,date,content);
-  if(post.location){
-   const location=document.createElement("div");location.className="small";location.textContent="📍 "+post.location;card.append(location);
+  content.className="post-content";content.textContent=target.content||"";
+  if(reposted){const originalBy=document.createElement("div");originalBy.className="small";originalBy.textContent="Originally posted by "+(originalProfile.display_name||originalProfile.username||"EL JEFE member");card.append(heading,originalBy,date);if(post.content){const caption=document.createElement("div");caption.className="post-content";caption.textContent=post.content;card.append(caption);}card.append(content);}else{card.append(heading,bio,date,content);}
+  if(!reposted&&target.location){
+   const location=document.createElement("div");location.className="small";location.textContent="📍 "+target.location;card.append(location);
   }
 
-  if(post.image_url){
+  if(target.image_url){
    let media;
-   if(post.media_type==="video"){
+   if(target.media_type==="video"){
     media=document.createElement("video");media.controls=true;media.playsInline=true;
    }else{
     media=document.createElement("img");media.alt="Post image";
    }
-   media.src=post.image_url;
+   media.src=target.image_url;
    media.className="post-media";
-   media.style.filter=mediaFilterStyle(post.media_filter);
+   media.style.filter=mediaFilterStyle(target.media_filter);
    card.append(media);
   }
 
-  const postLikes=likes.filter(l=>l.post_id===post.id);
+  const postLikes=likes.filter(l=>l.post_id===target.id);
   const reactionBar=document.createElement("div");
   reactionBar.className="reaction-bar";
   ["💜","👎","🥹","😂","💪","🖕","🤷‍♂️"].forEach(emoji=>{
@@ -667,18 +675,24 @@ async function loadFeed(){
    reactionButton.textContent=emoji+" "+count;
    reactionButton.title=mine?"Remove your reaction":"React with "+emoji;
    reactionButton.setAttribute("aria-pressed",String(mine));
-   reactionButton.onclick=()=>toggleReaction(post.id,emoji);
+   reactionButton.onclick=()=>toggleReaction(target.id,emoji);
    reactionBar.append(reactionButton);
   });
   const commentButton=document.createElement("button");
   commentButton.className="secondary";commentButton.textContent="Comments";
-  commentButton.onclick=()=>showComments(post.id,card);
+  commentButton.onclick=()=>showComments(target.id,card);
   const sharePostButton=document.createElement("button");
   sharePostButton.className="secondary";sharePostButton.textContent="↗ Share";
   sharePostButton.onclick=()=>sharePost(post);
-  card.append(reactionBar,commentButton,sharePostButton);
+  const jefeItButton=document.createElement("button");
+  jefeItButton.className="secondary";jefeItButton.textContent="✈️ JEFE IT";
+  jefeItButton.disabled=target.user_id===currentUser.id;
+  jefeItButton.title=jefeItButton.disabled?"Your own post":"Share this post to your feed";
+  jefeItButton.onclick=()=>jefeIt(target,jefeItButton);
+  sharePostButton.textContent="↗ Share link";
+  card.append(reactionBar,commentButton,jefeItButton,sharePostButton);
   card.id="post-"+post.id;
-  if(post.user_id===currentUser.id){
+  if(!reposted&&post.user_id===currentUser.id){
    const editButton=document.createElement("button");
    editButton.className="secondary";editButton.textContent="✏️ Edit post";
    editButton.onclick=()=>editPost(post,content,editButton);
@@ -719,6 +733,20 @@ async function editPost(post,contentElement,editButton){
   say("Your post has been updated! 💜");
   await loadFeed();
  };
+}
+
+async function jefeIt(post,button){
+ if(!currentUser||!post)return;
+ if(post.user_id===currentUser.id){say("That is your own post. 💜");return;}
+ const originalId=post.shared_post_id||post.id;
+ button.disabled=true;button.textContent="Sharing…";
+ const {data:existing,error:checkError}=await db.from("posts").select("id").eq("user_id",currentUser.id).eq("shared_post_id",originalId).maybeSingle();
+ if(checkError){say("Could not check your shares: "+checkError.message);button.disabled=false;button.textContent="✈️ JEFE IT";return;}
+ if(existing){say("You already JEFE'd this post. 👑");button.textContent="✓ JEFE'd";return;}
+ const {error}=await db.from("posts").insert({user_id:currentUser.id,content:"",shared_post_id:originalId});
+ if(error){say("Could not JEFE IT: "+error.message);button.disabled=false;button.textContent="✈️ JEFE IT";return;}
+ say("You JEFE'd that post to your feed! ✈️👑");
+ await loadFeed();
 }
 
 async function sharePost(post){
