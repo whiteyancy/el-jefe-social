@@ -859,7 +859,7 @@ async function loadFeed(){
      entries.forEach(entry=>{
       if(!viewed&&entry.isIntersecting&&entry.intersectionRatio>=0.5){
        viewed=true;observer.disconnect();
-       setTimeout(()=>{if(document.visibilityState==="visible")db.rpc("record_post_view",{p_post_id:postId});},1000);
+       setTimeout(()=>{const rect=card.getBoundingClientRect();const visible=rect.width>0&&rect.height>0&&rect.bottom>0&&rect.top<window.innerHeight;if(document.visibilityState==="visible"&&visible)db.rpc("record_post_view",{p_post_id:postId});},1000);
       }
      });
     },{threshold:[0.5]});
