@@ -63,7 +63,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 </div>
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
-<div id="homePage" class="page active"><h2 class="page-heading">Home 👑</h2><h3>Community Feed</h3><div id="feed"></div></div>
+<div id="homePage" class="page active"><h2 class="page-heading">Home 👑</h2><section class="panel" id="storiesPanel"><h3>Stories ⏳</h3><p class="small">Stories disappear after 24 hours.</p><div id="storyComposer"><input id="storyMedia" type="file" accept="image/*,video/*"><label class="small" for="storyMusic">🎵 Add music (optional — choose an audio file)</label><input id="storyMusic" type="file" accept="audio/*"><input id="storyMusicTitle" maxlength="80" placeholder="Song title or artist (optional)"><input id="storyCaption" maxlength="180" placeholder="Add a story caption (optional)"><button type="button" onclick="publishStory()">＋ Share story</button></div><div id="storiesList"><p class="small">Loading stories...</p></div></section><h3>Community Feed</h3><div id="feed"></div></div>
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
 <div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
 });
 
-function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="profilePage")loadProfile();if(pageId==="homePage")loadFeed();if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
+function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="profilePage")loadProfile();if(pageId==="homePage"){loadFeed();loadStories();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
 function showApp(user){
  currentUser=user;
@@ -143,6 +143,7 @@ function showApp(user){
  showPage("homePage",document.querySelector("#bottomNav button[data-page=homePage]"));
  loadProfile();
  loadFeed();
+ loadStories();
  loadMembers();
 }
 
@@ -392,6 +393,92 @@ async function createPost(){
   if(publishButton){publishButton.disabled=false;publishButton.textContent="Publish post";}
  }
 }
+async function publishStory(){
+ const media=document.getElementById("storyMedia").files[0];
+ const music=document.getElementById("storyMusic").files[0];
+ const caption=document.getElementById("storyCaption").value.trim();
+ const musicTitle=document.getElementById("storyMusicTitle").value.trim();
+ if(!media){say("Choose a photo or video for your story.");return;}
+ if(!media.type.startsWith("image/")&&!media.type.startsWith("video/")){say("Stories must be a photo or video.");return;}
+ if(media.size>50*1024*1024){say("Story media must be under 50 MB.");return;}
+ if(music&&(!music.type.startsWith("audio/")||music.size>15*1024*1024)){say("Choose an audio file under 15 MB.");return;}
+ const button=document.querySelector('#storyComposer button');
+ button.disabled=true;button.textContent="Uploading…";
+ const id=crypto.randomUUID();
+ const safeName=f=>f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const mediaPath=currentUser.id+"/"+id+"/media-"+safeName(media);
+ const musicPath=music?currentUser.id+"/"+id+"/music-"+safeName(music):null;
+ try{
+  say("Uploading your story…");
+  let up=await db.storage.from("stories").upload(mediaPath,media,{upsert:false});
+  if(up.error)throw up.error;
+  if(musicPath){
+   up=await db.storage.from("stories").upload(musicPath,music,{upsert:false});
+   if(up.error)throw up.error;
+  }
+  const {error}=await db.from("stories").insert({
+   id,user_id:currentUser.id,media_path:mediaPath,
+   media_type:media.type.startsWith("video/")?"video":"image",
+   caption:caption||null,music_path:musicPath,music_title:musicTitle||null,
+   expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
+  });
+  if(error)throw error;
+  document.getElementById("storyMedia").value="";
+  document.getElementById("storyMusic").value="";
+  document.getElementById("storyMusicTitle").value="";
+  document.getElementById("storyCaption").value="";
+  say("Your story is live for 24 hours! 👑");
+  await loadStories();
+ }catch(error){say("Couldn't publish story: "+error.message);}
+ finally{button.disabled=false;button.textContent="＋ Share story";}
+}
+async function loadStories(){
+ if(!currentUser)return;
+ const box=document.getElementById("storiesList");
+ const {data:stories,error}=await db.from("stories").select("id,user_id,media_path,media_type,caption,music_path,music_title,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(60);
+ if(error){box.textContent="Couldn't load stories: "+error.message+" — check the Stories setup SQL.";return;}
+ box.replaceChildren();
+ if(!stories?.length){box.textContent="No active stories yet. Be the first to share one!";return;}
+ const ids=[...new Set(stories.map(s=>s.user_id))];
+ const {data:profiles}=await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids);
+ const byId={};(profiles||[]).forEach(p=>byId[p.id]=p);
+ for(const story of stories){
+  const card=document.createElement("article");card.className="post";
+  const profile=byId[story.user_id]||{};
+  const heading=document.createElement("strong");heading.className="post-name";
+  heading.textContent=(profile.display_name||profile.username||"EL JEFE member")+(story.user_id===currentUser.id?" · Your story":"");
+  const remaining=document.createElement("div");remaining.className="post-date";
+  const hours=Math.max(1,Math.ceil((new Date(story.expires_at)-Date.now())/3600000));
+  remaining.textContent=hours+" hour"+(hours===1?"":"s")+" left";
+  card.append(heading,remaining);
+  const {data:mediaUrl,error:mediaError}=await db.storage.from("stories").createSignedUrl(story.media_path,3600);
+  if(mediaError){const msg=document.createElement("p");msg.className="small";msg.textContent="Story media unavailable.";card.append(msg);box.append(card);continue;}
+  if(story.media_type==="video"){
+   const video=document.createElement("video");video.src=mediaUrl.signedUrl;video.controls=true;video.playsInline=true;video.className="post-media";card.append(video);
+  }else{
+   const img=document.createElement("img");img.src=mediaUrl.signedUrl;img.className="post-media";img.alt="Story";card.append(img);
+  }
+  if(story.caption){const caption=document.createElement("p");caption.className="post-content";caption.textContent=story.caption;card.append(caption);}
+  if(story.music_path){
+   const {data:audioUrl}=await db.storage.from("stories").createSignedUrl(story.music_path,3600);
+   if(audioUrl?.signedUrl){const label=document.createElement("p");label.className="small";label.textContent="🎵 "+(story.music_title||"Story soundtrack");const audio=document.createElement("audio");audio.src=audioUrl.signedUrl;audio.controls=true;audio.style.width="100%";card.append(label,audio);}
+  }
+  if(story.user_id===currentUser.id){
+   const remove=document.createElement("button");remove.className="secondary";remove.textContent="🗑️ Delete story";remove.onclick=()=>deleteStory(story);card.append(remove);
+  }
+  box.append(card);
+ }
+}
+async function deleteStory(story){
+ if(!confirm("Delete this story?"))return;
+ const {error}=await db.from("stories").delete().eq("id",story.id).eq("user_id",currentUser.id);
+ if(error){say("Couldn't delete story: "+error.message);return;}
+ const paths=[story.media_path,story.music_path].filter(Boolean);
+ if(paths.length)await db.storage.from("stories").remove(paths);
+ say("Story deleted.");
+ await loadStories();
+}
+
 async function loadFeed(){
  const feed=document.getElementById("feed");
  feed.textContent="Loading posts...";
