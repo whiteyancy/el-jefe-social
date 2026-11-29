@@ -290,7 +290,7 @@ if(loginEmail&&loginPassword){
 
 function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
-async async function startJefeIncomingListener(){
+async function startJefeIncomingListener(){
  if(!currentUser||jefeIncomingChannel)return;
  try{jefeIncomingChannel=await setupJefeIncomingChannel();}catch(e){console.warn("Incoming call listener:",e.message);say("Call alerts couldn't start: "+e.message);}
 }
