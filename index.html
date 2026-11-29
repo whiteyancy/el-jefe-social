@@ -406,7 +406,8 @@ async function loadProfile(){
  .eq("id",currentUser.id).maybeSingle();
  if(error){say("Profile loading issue: "+error.message);return;}
  const p=data||{};
- loadJefePoints();\n loadJefeActivity();
+ loadJefePoints();
+ loadJefeActivity();
  document.getElementById("profileName").value=p.display_name||currentUser.user_metadata?.display_name||"";
  document.getElementById("profileUsername").value=p.username||"";
  document.getElementById("profileBio").value=p.bio||"";
