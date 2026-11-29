@@ -1214,7 +1214,7 @@ async function showComments(postId,card){
  const ids=[...new Set((comments||[]).map(c=>c.user_id))];
  let names={};
  if(ids.length){
-  const {data:profiles}=await db.from("profiles").select("id,display_name,username").in("id",ids);
+  const {data:profiles}=await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids);
   (profiles||[]).forEach(p=>names[p.id]={name:p.display_name||p.username||"Member",avatar:p.avatar_url||""});
  }
  (comments||[]).forEach(comment=>{
