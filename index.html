@@ -41,7 +41,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .post-name{font-weight:bold;color:#d5a5ff}
 .post-date{font-size:12px;color:#a996b8;margin-top:5px}
 .post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:15px 0}
-.comment{border-top:1px solid #49305f;padding:10px 0}
+.comment{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-top:1px solid rgba(180,145,210,.16)}.comment-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;background:#49305f}.comment-main{min-width:0;flex:1}.comment-bubble{display:inline-block;max-width:100%;background:#30263b;border-radius:16px;padding:9px 12px;overflow-wrap:anywhere}.comment-author{display:block;font-size:13px;font-weight:700;color:#f1ddff;margin-bottom:3px}.comment-actions{display:flex;gap:12px;align-items:center;padding:4px 10px;font-size:12px;color:#bda9d1}.comment-actions button{background:none;border:0;padding:2px;color:#cbb6df;font-size:12px}.comments-area{margin-top:12px;padding:12px;background:rgba(18,12,26,.62);border-radius:14px}.comments-heading{font-weight:700;margin:0 0 8px}.comment-composer{display:flex;gap:8px;align-items:center;margin-top:12px}.comment-composer input{flex:1;min-width:0;border-radius:22px;background:#30263b;padding:11px 14px}.comment-composer button{border-radius:22px;padding:9px 13px}
 .profile-bio{color:#c5b4d3;margin:8px 0}
 .avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #b77aff}
 .post-media{width:100%;max-height:480px;object-fit:contain;border-radius:12px;margin:12px 0;background:#09060e}
@@ -403,7 +403,7 @@ async function loadJefeActivity(){
    const ids=[...new Set(rows.map(x=>x.viewer_id))];
    const posts=[...new Set(rows.map(x=>x.post_id))];
    const [{data:people},{data:ownedPosts}]=await Promise.all([
-    db.from("profiles").select("id,display_name,username").in("id",ids),
+    db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids),
     db.from("posts").select("id,content").in("id",posts).eq("user_id",currentUser.id)
    ]);
    const names={};(people||[]).forEach(x=>names[x.id]=x.display_name||x.username||"Member");
@@ -1153,18 +1153,22 @@ async function showComments(postId,card){
  const {data:comments,error}=await db.from("comments").select("*").eq("post_id",postId).order("created_at");
  if(error){area.textContent=error.message;return;}
  area.replaceChildren();
- const title=document.createElement("h4");title.textContent="Comments";area.append(title);
+ const title=document.createElement("h4");title.className="comments-heading";title.textContent="Comments";area.append(title);
  const ids=[...new Set((comments||[]).map(c=>c.user_id))];
  let names={};
  if(ids.length){
   const {data:profiles}=await db.from("profiles").select("id,display_name,username").in("id",ids);
-  (profiles||[]).forEach(p=>names[p.id]=p.display_name||p.username||"Member");
+  (profiles||[]).forEach(p=>names[p.id]={name:p.display_name||p.username||"Member",avatar:p.avatar_url||""});
  }
  (comments||[]).forEach(comment=>{
   const item=document.createElement("div");item.className="comment";
-  const author=document.createElement("strong");author.textContent=names[comment.user_id]||"EL JEFE member";
+  const profile=names[comment.user_id]||{name:"EL JEFE member",avatar:""};
+  const avatar=document.createElement("img");avatar.className="comment-avatar";avatar.alt="";avatar.src=profile.avatar||"";
+  const main=document.createElement("div");main.className="comment-main";
+  const bubble=document.createElement("div");bubble.className="comment-bubble";
+  const author=document.createElement("strong");author.className="comment-author";author.textContent=profile.name;
   const body=document.createElement("div");renderJefeRichMedia(body,comment.content);
-  item.append(author,body);
+  bubble.append(author,body);main.append(bubble);item.append(avatar,main);
   if(comment.user_id===currentUser.id){
    const remove=document.createElement("button");remove.className="secondary";remove.textContent="🗑️ Delete comment";
    remove.onclick=async()=>{
@@ -1179,6 +1183,7 @@ async function showComments(postId,card){
   }
   area.append(item);
  });
+ const composer=document.createElement("div");composer.className="comment-composer";
  const input=document.createElement("input");input.placeholder="Write a comment...";
  const gifInput=document.createElement("input");gifInput.type="file";gifInput.accept="image/gif";gifInput.hidden=true;
  const gifButton=document.createElement("button");gifButton.type="button";gifButton.className="secondary";gifButton.textContent="GIF";gifButton.onclick=()=>gifInput.click();
@@ -1195,7 +1200,7 @@ async function showComments(postId,card){
   say("Comment added!");
   showComments(postId,card);
  };
- area.append(input,gifButton,gifInput,gifLabel,send);
+ composer.append(input,gifButton,send);area.append(composer,gifInput,gifLabel);
 }
 
 
