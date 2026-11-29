@@ -459,17 +459,30 @@ async function loadProfile(){
 
 async function loadJefePoints(){
  if(!currentUser)return;
- const {data,error}=await db.rpc("get_my_jefe_points");
- const basePoints=error?0:(Number(data)||0);
- const stats=await db.rpc("get_my_referral_stats");
- const referralPoints=stats.error?0:(Number(stats.data?.points)||0);
- const totalPoints=basePoints+referralPoints;
- document.getElementById("myJefePoints").textContent=totalPoints;
- updateJefeRank(totalPoints);
- if(!stats.error){
-  document.getElementById("myInviteCode").textContent=stats.data.code||"Unavailable";
-  document.getElementById("myReferralCount").textContent=Number(stats.data.referrals)||0;
+ const codeEl=document.getElementById("myInviteCode");
+ const statusEl=document.getElementById("inviteShareStatus");
+ try{
+  const {data,error}=await db.rpc("get_my_jefe_points");
+  const basePoints=error?0:(Number(data)||0);
+  const stats=await db.rpc("get_my_referral_stats");
+  const referralPoints=stats.error?0:(Number(stats.data?.points)||0);
+  const totalPoints=basePoints+referralPoints;
+  document.getElementById("myJefePoints").textContent=totalPoints;
+  updateJefeRank(totalPoints);
+  if(stats.error){
+   codeEl.textContent="Unavailable";
+   statusEl.textContent="Invite code couldn't load: "+stats.error.message;
+   console.error("get_my_referral_stats failed:",stats.error);
+   return;
+  }
+  codeEl.textContent=stats.data?.code||"Unavailable";
+  document.getElementById("myReferralCount").textContent=Number(stats.data?.referrals)||0;
   document.getElementById("myReferralPoints").textContent=referralPoints;
+  statusEl.textContent=stats.data?.code?"Invite friends who haven't joined EL JEFE yet.":"Your invite code hasn't been created yet.";
+ }catch(e){
+  codeEl.textContent="Unavailable";
+  statusEl.textContent="Invite code couldn't load: "+(e?.message||String(e));
+  console.error("Loading JEFE points/referrals failed:",e);
  }
 }
 const JEFE_RANKS=[
