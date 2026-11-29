@@ -80,7 +80,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="notificationsPage" class="page"><h2 class="page-heading">Notifications</h2><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Your activity</h3><button class="secondary" type="button" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList"><p class="small">Loading notifications...</p></div></div></div>
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
-<div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
+<div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><div class="small">Send an animated GIF</div><input id="messageGif" type="file" accept="image/gif"><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
 <div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting, having real conversations, and inviting real members.</p><div class="rank-card"><div class="rank-top"><div class="rank-emblem" id="myRankBadge">🌱</div><div><div class="rank-name" id="myRankName">Rookie</div><div class="rank-meta" id="myRankMeta">Level 0 · 0 points</div></div></div><div class="rank-track"><div class="rank-fill" id="rankProgressFill"></div></div><div class="rank-next" id="rankNextText">100 points to Prospect 🔰</div></div></div>
 <div class="panel"><h3>👀 WHO'S CHECKING YOUR CONTENT</h3><p class="small">See who viewed your posts. A view counts when a post is actually on screen.</p><div id="postViewActivity">Loading content activity...</div></div><div class="panel"><h3>🕵️ WHO'S SNOOPING ON YOU</h3><p class="small">See who visits your profile and how often.</p><div id="profileViewActivity">Loading profile visitors...</div></div><div class="panel"><h3>✈️ WHO JEFE'D YOUR CONTENT</h3><div id="repostActivity">Loading JEFE IT activity...</div></div><div class="panel" id="jefeInvitePanel"><h3>👑 JEFE INVITES</h3><p>Bring your people to EL JEFE. Earn <strong>100 JEFE Points</strong> for every verified new member who joins with your link.</p><p class="small">Your invite code</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="myInviteCode">Loading...</strong><button type="button" class="secondary" onclick="copyJefeInvite()">Copy invite link</button></div><p>Successful invites: <strong id="myReferralCount">0</strong></p><p>Points earned from invites: <strong id="myReferralPoints">0</strong></p><p class="small" id="inviteShareStatus">Invite friends who haven't joined EL JEFE yet.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button></nav>
@@ -616,6 +616,27 @@ document.addEventListener("DOMContentLoaded",()=>{
 });
 
 let isPublishingPost=false;
+async function uploadJefeGif(file){
+ if(!file||file.type!=="image/gif"){say("Choose a GIF file.");return null;}
+ if(file.size>15*1024*1024){say("GIFs must be under 15 MB.");return null;}
+ const path=currentUser.id+"/gifs/"+crypto.randomUUID()+".gif";
+ say("Uploading GIF…");
+ const {error}=await db.storage.from("posts").upload(path,file,{contentType:"image/gif"});
+ if(error){say("GIF upload failed: "+error.message);return null;}
+ return db.storage.from("posts").getPublicUrl(path).data.publicUrl;
+}
+function renderJefeRichMedia(container,content){
+ container.replaceChildren();
+ const text=String(content||"");
+ const pattern=/\[\[JEFE_GIF:(https?:\/\/[^\]]+)\]\]/g;
+ let cursor=0,match;
+ while((match=pattern.exec(text))){
+  if(match.index>cursor)container.append(document.createTextNode(text.slice(cursor,match.index)));
+  const img=document.createElement("img");img.src=match[1];img.alt="Animated GIF";img.loading="lazy";img.style.cssText="display:block;max-width:100%;max-height:320px;border-radius:10px;margin:8px 0";
+  container.append(img);cursor=pattern.lastIndex;
+ }
+ if(cursor<text.length)container.append(document.createTextNode(text.slice(cursor)));
+}
 async function createPost(){
  if(isPublishingPost)return;
  const publishButton=document.querySelector('#createPage button[onclick="createPost()"]');
@@ -981,7 +1002,7 @@ async function showComments(postId,card){
  (comments||[]).forEach(comment=>{
   const item=document.createElement("div");item.className="comment";
   const author=document.createElement("strong");author.textContent=names[comment.user_id]||"EL JEFE member";
-  const body=document.createElement("div");body.textContent=comment.content;
+  const body=document.createElement("div");renderJefeRichMedia(body,comment.content);
   item.append(author,body);
   if(comment.user_id===currentUser.id){
    const remove=document.createElement("button");remove.className="secondary";remove.textContent="🗑️ Delete comment";
@@ -998,16 +1019,22 @@ async function showComments(postId,card){
   area.append(item);
  });
  const input=document.createElement("input");input.placeholder="Write a comment...";
+ const gifInput=document.createElement("input");gifInput.type="file";gifInput.accept="image/gif";gifInput.hidden=true;
+ const gifButton=document.createElement("button");gifButton.type="button";gifButton.className="secondary";gifButton.textContent="GIF";gifButton.onclick=()=>gifInput.click();
+ const gifLabel=document.createElement("span");gifLabel.className="small";gifLabel.textContent="No GIF selected";
+ gifInput.onchange=()=>{gifLabel.textContent=gifInput.files[0]?.name||"No GIF selected";};
  const send=document.createElement("button");send.textContent="Comment";
  send.onclick=async()=>{
-  const content=input.value.trim();
-  if(!content){say("Write a comment first.");return;}
+  let content=input.value.trim();
+  const gif=gifInput.files[0];
+  if(!content&&!gif){say("Write a comment or choose a GIF.");return;}
+  if(gif){const url=await uploadJefeGif(gif);if(!url)return;content+=(content?"\n":"")+"[[JEFE_GIF:"+url+"]]";}
   const {error}=await db.from("comments").insert({post_id:postId,user_id:currentUser.id,content});
   if(error){say(error.message);return;}
   say("Comment added!");
   showComments(postId,card);
  };
- area.append(input,send);
+ area.append(input,gifButton,gifInput,gifLabel,send);
 }
 
 
@@ -1260,7 +1287,7 @@ async function loadConversation(){
   const mine=msg.sender_id===currentUser.id;
   const bubble=document.createElement("div");
   bubble.className="message-bubble "+(mine?"message-mine":"message-theirs");
-  const body=document.createElement("div");body.textContent=msg.deleted_at?"This message was deleted":msg.content;
+  const body=document.createElement("div");if(msg.deleted_at)body.textContent="This message was deleted";else renderJefeRichMedia(body,msg.content);
   const meta=document.createElement("div");meta.className="small";
   const timerLabels={open_once:"Open once","24_hours":"24 hours","7_days":"7 days",forever:"Never"};
   meta.textContent=(mine?"You":"Them")+" · "+new Date(msg.created_at).toLocaleString()+" · "+(timerLabels[msg.disappear_after]||"");
@@ -1301,16 +1328,19 @@ async function loadConversation(){
 async function sendMessage(){
  if(!activeConversationId){say("Choose a member first.");return;}
  const input=document.getElementById("messageText");
- const content=input.value.trim();
+ let content=input.value.trim();
+ const gifInput=document.getElementById("messageGif");
+ const gif=gifInput.files[0];
  const disappearAfter=document.getElementById("messageTimer").value;
- if(!content){say("Write a message first.");return;}
+ if(!content&&!gif){say("Write a message or choose a GIF.");return;}
+ if(gif){const url=await uploadJefeGif(gif);if(!url)return;content+=(content?"\n":"")+"[[JEFE_GIF:"+url+"]]";}
  const {error}=await db.rpc("send_message",{p_recipient_id:activeConversationId,p_content:content,p_disappear_after:disappearAfter});
  if(error){say("Message couldn't be sent: "+error.message);return;}
  const {error:streakError}=await db.rpc("record_message_activity",{p_other_user_id:activeConversationId});
  if(streakError){say("Message sent, but streak update needs setup: "+streakError.message);}
  const {error:pointsError}=await db.rpc("record_mutual_message_points",{p_other_user_id:activeConversationId});
  if(pointsError)say("Message sent. JEFE points setup still needed: "+pointsError.message);
- input.value="";
+ input.value="";if(gifInput)gifInput.value="";
  say("Private message sent.");
  await loadConversation();
 }
