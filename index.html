@@ -1338,6 +1338,18 @@ async function searchMessageMembers(){
 let jefeCallChannel=null,jefeIncomingChannel=null,jefePeer=null,jefeLocalStream=null,jefeCallState=null,jefePendingOffer=null,jefeQueuedCandidates=[];
 const jefeIceServers=[{urls:"stun:stun.l.google.com:19302"}];
 function jefePairTopic(a,b){return "jefe-call:"+[a,b].sort().join(":");}
+function jefeUserTopic(userId){return "jefe-call-user:"+userId;}
+async function setupJefeIncomingChannel(){
+ const channel=db.channel(jefeUserTopic(currentUser.id),{config:{private:true}});
+ channel.on("broadcast",{event:"signal"},({payload})=>handleJefeCallSignal(payload));
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error("Incoming-call listener timed out. Check the incoming-call SQL policy.")),10000);
+  channel.subscribe(status=>{
+   if(status==="SUBSCRIBED"){clearTimeout(timer);resolve(channel);}
+   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timer);reject(new Error("Incoming-call listener isn't authorized. Check the incoming-call SQL policy."));}
+  });
+ });
+}
 async function setupJefeCallChannel(peerId){
  if(jefeCallChannel)await db.removeChannel(jefeCallChannel);
  jefeCallChannel=db.channel(jefePairTopic(currentUser.id,peerId),{config:{private:true}});
@@ -1348,8 +1360,13 @@ async function setupJefeCallChannel(peerId){
  });
 }
 async function sendJefeSignal(kind,data={}){
- if(!jefeCallChannel||!jefeCallState)return;
- await jefeCallChannel.send({type:"broadcast",event:"signal",payload:{from:currentUser.id,to:jefeCallState.peerId,kind,...data}});
+ if(!jefeCallState)return;
+ const payload={from:currentUser.id,to:jefeCallState.peerId,kind,...data};
+ if(jefeCallChannel)await jefeCallChannel.send({type:"broadcast",event:"signal",payload});
+ if(kind==="offer"&&jefeIncomingChannel){
+  const result=await jefeIncomingChannel.send({type:"broadcast",event:"signal",payload});
+  if(result==="error")throw new Error("Could not deliver the incoming call alert.");
+ }
 }
 async function startJefeCall(mode){
  if(!activeConversationId||!currentUser)return;
