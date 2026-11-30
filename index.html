@@ -920,7 +920,7 @@ async function uploadAvatar(){
  loadFeed();
 }
 
-function previewCoverPhotofunction previewCoverPhoto(input){
+function previewCoverPhoto(input){
  const file=input?.files?.[0];
  const preview=document.getElementById("myProfileCover");
  const status=document.getElementById("coverUploadStatus");
@@ -967,7 +967,7 @@ async function uploadCoverPhoto(){
  await loadProfile();
 }
 
-async function uploadProfileWallpaperasync function uploadProfileWallpaper(){
+async function uploadProfileWallpaper(){
  let file=document.getElementById("wallpaperFile").files[0];
  if(!file){say("Choose a wallpaper image first.");return;}
  if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
@@ -982,7 +982,7 @@ async function uploadProfileWallpaperasync function uploadProfileWallpaper(){
  if(updateError){say("Wallpaper uploaded but profile update failed: "+updateError.message);return;}
  say("Profile wallpaper updated! 💜");await loadProfile();
 }
-function favoriteSongEmbedfunction favoriteSongEmbed(url){
+function favoriteSongEmbed(url){
  let parsed;try{parsed=new URL(url);}catch{return null;}
  if(parsed.protocol!=="https:")return null;
  const host=parsed.hostname.toLowerCase().replace(/^www\./,"");
