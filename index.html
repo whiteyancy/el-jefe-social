@@ -128,7 +128,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="notificationsPage" class="page"><h2 class="page-heading">Notifications</h2><div class="panel notification-header"><div><h3 style="margin:0">Your activity 👑</h3><p class="small" id="notificationSummary">Your latest activity in one place.</p></div><button class="secondary" type="button" onclick="markAllNotificationsRead()">Mark all read</button></div><div class="notification-filters" role="group" aria-label="Filter notifications"><button type="button" class="notification-filter active" data-filter="all" onclick="setNotificationFilter('all',this)">All</button><button type="button" class="notification-filter" data-filter="unread" onclick="setNotificationFilter('unread',this)">Unread</button><button type="button" class="notification-filter" data-filter="social" onclick="setNotificationFilter('social',this)">Social</button><button type="button" class="notification-filter" data-filter="messages" onclick="setNotificationFilter('messages',this)">Messages</button></div><div class="panel"><div id="notificationsList"><p class="small">Loading notifications...</p></div></div></div>
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>Find your people 👑</h3><p class="small">Build a community around what you love, or keep your closest connections in My Circle.</p><button type="button" onclick="showPage('communitiesPage',null);loadCommunities()">👥 Communities</button><button type="button" class="secondary" onclick="showPage('myCirclePage',null);loadMyCircle()">💜 My Circle</button></div><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="communitiesPage" class="page"><h2 class="page-heading">Communities 👥</h2><div class="panel"><button type="button" class="secondary" onclick="showPage('searchPage',document.querySelector('[data-page=searchPage]'))">← Discover</button><h3>Create a community</h3><input id="communityName" maxlength="60" placeholder="Community name"><textarea id="communityDescription" maxlength="500" placeholder="What is this community about?"></textarea><button type="button" onclick="createCommunity()">＋ Create community</button></div><div class="panel"><h3>Explore communities</h3><input id="communitySearch" maxlength="80" placeholder="Search communities..." oninput="loadCommunities()"><div id="communitiesList">Loading communities…</div></div></div><div id="myCirclePage" class="page"><h2 class="page-heading">My Circle 💜</h2><div class="panel"><button type="button" class="secondary" onclick="showPage('searchPage',document.querySelector('[data-page=searchPage]'))">← Discover</button><p class="small">Your hand-picked circle of people. Only you can see and manage this list.</p><div id="myCircleList">Loading your circle…</div></div></div><div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><label class="small" for="postCommunity">📣 Share to a community (optional)</label><select id="postCommunity" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="">Everyone · Main feed</option></select><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
-<div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div class="call-actions"><button type="button" class="secondary" onclick="startJefeCall('audio')">📞 Audio call</button><button type="button" class="secondary" onclick="startJefeCall('video')">📹 Video call</button></div><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><div class="small">Send an animated GIF</div><input id="messageGif" type="file" accept="image/gif"><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
+<div id="messagesPage" class="page"><h2 class="page-heading">Messages 💬</h2><div class="panel"><h3>📲 Background call alerts</h3><p class="small" id="callPushStatus">Turn on notifications so EL JEFE can alert you to calls when the app is not open. On iPhone, add EL JEFE to your Home Screen first.</p><button type="button" onclick="enableJefeCallPush()">Enable call alerts</button></div><div id="friendsView"><div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Your people</h3><button onclick="showNewMessage()">＋ New Message</button></div><p class="small">Scroll to find someone and open your chat.</p><div id="messageFriends"><p class="small">Loading your friends...</p></div></div></div><div id="newMessageView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to messages</button><h3>New Message</h3><input id="newMessageSearch" placeholder="Search members..." oninput="searchMessageMembers()"><div id="newMessageResults"></div></div><div id="chatView" class="panel hidden"><button class="secondary" onclick="showFriendsList()">← Back to friends</button><p class="small" id="conversationTitle"></p><div class="call-actions"><button type="button" class="secondary" onclick="startJefeCall('audio')">📞 Audio call</button><button type="button" class="secondary" onclick="startJefeCall('video')">📹 Video call</button></div><div id="conversation" aria-live="polite"></div><textarea id="messageText" maxlength="5000" placeholder="Write a private message..."></textarea><div class="small">Send an animated GIF</div><input id="messageGif" type="file" accept="image/gif"><label class="small" for="messageTimer">Disappearing timer</label><select id="messageTimer" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="open_once">Open once</option><option value="24_hours">24 hours</option><option value="7_days">7 days</option><option value="forever">Never</option></select><button onclick="sendMessage()">Send message</button><p class="small">Open-once messages are removed when opened. Timed messages become unavailable after their timer. Recipients can still screenshot or copy what they see.</p></div></div>
 <div id="jefeAIPage" class="page"><h2 class="page-heading">EL JEFE AI 🤖</h2><div class="ai-card"><h3>Meet your free JEFE assistant</h3><p class="small">Free starter tools for every member. No paid AI API, subscription, or external AI account is used. This version runs locally with writing templates and simple rules; it is not yet a generative AI model.</p><label class="small" for="jefeAIPrompt">What are you working on?</label><textarea id="jefeAIPrompt" maxlength="1200" placeholder="Example: Help me write a confident post about staying focused..."></textarea><label class="small" for="jefeAITone">Writing style</label><select id="jefeAITone" style="width:100%;padding:12px;background:#100b18;color:white;border:1px solid #65418a;border-radius:9px;margin:7px 0"><option value="confident">Confident</option><option value="friendly">Friendly</option><option value="professional">Professional</option><option value="energetic">Energetic</option><option value="heartfelt">Heartfelt</option></select><div class="ai-tools"><button type="button" onclick="window.runJefeAI('caption')">Create a post</button><button type="button" class="secondary" onclick="window.runJefeAI('hashtags')">Suggest hashtags</button><button type="button" class="secondary" onclick="window.runJefeAI('bio')">Write a bio</button><button type="button" class="secondary" onclick="window.runJefeAI('ideas')">Post ideas</button><button type="button" class="secondary" onclick="window.runJefeAI('business')">Business pitch</button><button type="button" class="secondary" onclick="window.runJefeAI('question')">Engagement question</button><button type="button" class="secondary" onclick="window.runJefeAI('planner')">5-day content plan</button><button type="button" class="secondary" onclick="window.runJefeAI('rewrite')">Shape my message</button></div><div id="jefeAIOutput" class="ai-output" aria-live="polite">Your JEFE suggestions will appear here.</div><div class="ai-tools"><button type="button" id="jefeAIUsePost" class="secondary" onclick="useJefeAIOutput()" disabled>Use this in a post</button><button type="button" class="secondary" onclick="copyJefeAIOutput()">Copy result</button></div></div><div class="panel"><h3>What comes next</h3><p class="small">These tools run locally and do not send your prompt to an AI provider. A true generative model is a later upgrade, and EL JEFE will not activate paid usage without approval.</p></div></div><div id="profilePage" class="page"><div class="panel"><h3>Blocked members</h3><div id="blockedMembers">Loading...</div></div><h2 class="page-heading">My Profile 👑</h2><div class="panel"><h3>💎 JEFE POINTS: <span id="myJefePoints">0</span></h3><p class="small">Earn points by posting, having real conversations, and inviting real members.</p><div class="rank-card"><div class="rank-top"><div class="rank-emblem" id="myRankBadge">🌱</div><div><div class="rank-name" id="myRankName">Rookie</div><div class="rank-meta" id="myRankMeta">Level 0 · 0 points</div></div></div><div class="rank-track"><div class="rank-fill" id="rankProgressFill"></div></div><div class="rank-next" id="rankNextText">100 points to Prospect 🔰</div></div></div>
 <div class="panel"><h3>🏅 BADGES & ACHIEVEMENTS</h3><p class="small">Earn permanent badges as you build your EL JEFE reputation.</p><div id="jefeBadges" class="member">Loading achievements…</div></div>
 <div class="panel"><h3>🎯 CHALLENGES</h3><p class="small">Complete goals to earn JEFE Points. Progress refreshes daily and weekly.</p><div id="jefeChallenges" class="member">Loading challenges…</div></div>
@@ -186,6 +186,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <script>
 const SUPABASE_URL="https://chthnznwtytqjfsvukcx.supabase.co";
 const SUPABASE_KEY="sb_publishable_srtUkuBsM4Hi3DU-00v32A_MSlqfc4X";
+const JEFE_VAPID_PUBLIC_KEY="BFaEp7-i38Cy1AAYt3tW2bNyMc1dgDt4PNFMVLzJPBHsXzmcxgHDVsyFZZ8lDroFFYo7nNnZt-aR9nLUo2akqa0";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
@@ -392,6 +393,56 @@ if(loginEmail&&loginPassword){
 function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="shortsPage"){loadJefeShorts();}if(pageId==="communitiesPage"){loadCommunities();}if(pageId==="myCirclePage"){loadMyCircle();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
 let jefeIncomingStarting=false;
+let jefeCallInviteId=null;
+function urlBase64ToUint8Array(value){
+ const padding="=".repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from([...raw].map(ch=>ch.charCodeAt(0)));
+}
+async function registerJefeServiceWorker(){
+ if(!("serviceWorker" in navigator))return null;
+ try{return await navigator.serviceWorker.register("./sw.js",{scope:"./"});}
+ catch(error){console.warn("EL JEFE service worker:",error);return null;}
+}
+async function enableJefeCallPush(){
+ const status=document.getElementById("callPushStatus");
+ if(!currentUser){say("Sign in to enable call alerts.");return;}
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+  status.textContent="This browser does not support web push. Try installing EL JEFE as a Home Screen app on a supported device.";
+  return;
+ }
+ try{
+  status.textContent="Setting up call alerts…";
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){status.textContent="Notifications are blocked. Allow notifications for EL JEFE in your browser or device settings.";return;}
+  const registration=await registerJefeServiceWorker();
+  if(!registration)throw new Error("Could not register background notifications.");
+  const ready=await navigator.serviceWorker.ready;
+  let subscription=await ready.pushManager.getSubscription();
+  if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(JEFE_VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON();
+  const {error}=await db.from("jefe_push_subscriptions").upsert({user_id:currentUser.id,endpoint:json.endpoint,subscription:json,updated_at:new Date().toISOString()},{onConflict:"endpoint"});
+  if(error)throw error;
+  status.textContent="Call alerts are enabled on this device. Keep notifications allowed in your device settings. 👑";
+  say("EL JEFE call alerts enabled on this device!");
+ }catch(error){
+  console.error("Could not enable call alerts:",error);
+  status.textContent="Couldn't enable alerts: "+(error?.message||String(error));
+ }
+}
+async function processPendingJefeCallInvite(){
+ const inviteId=new URLSearchParams(location.search).get("incomingCall");
+ if(!inviteId||!currentUser)return;
+ history.replaceState({},document.title,location.pathname+location.hash);
+ const {data,error}=await db.from("jefe_call_invites").select("id,caller_id,caller_name,mode,offer,status,expires_at").eq("id",inviteId).eq("recipient_id",currentUser.id).maybeSingle();
+ if(error||!data||data.status!=="pending"||new Date(data.expires_at).getTime()<Date.now()){
+  say("That EL JEFE call has expired or is no longer available.");
+  return;
+ }
+ jefeCallInviteId=data.id;
+ await handleJefeCallSignal({to:currentUser.id,from:data.caller_id,kind:"offer",description:data.offer,mode:data.mode,fromName:data.caller_name});
+}
+
 async function startJefeIncomingListener(){
  if(!currentUser||jefeIncomingChannel||jefeIncomingStarting)return;
  jefeIncomingStarting=true;
@@ -412,6 +463,8 @@ async function stopJefeIncomingListener(){
 function showApp(user){
  currentUser=user;
  startJefeIncomingListener();
+ registerJefeServiceWorker();
+ setTimeout(()=>processPendingJefeCallInvite().catch(e=>console.warn("Pending call invite:",e)),700);
  const inviteCode=new URLSearchParams(window.location.search).get("ref");
  if(inviteCode&&!localStorage.getItem("jefe_pending_referral"))localStorage.setItem("jefe_pending_referral",inviteCode.toUpperCase());
  claimPendingJefeReferral();
@@ -2035,6 +2088,7 @@ function stopJefeRingback(){
 }
 async function startJefeRingtone(){
  stopJefeRingtone();
+ if(jefeCallInviteId)db.from("jefe_call_invites").update({status:"accepted"}).eq("id",jefeCallInviteId).then(()=>{});
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(AudioContextClass){
@@ -2127,7 +2181,11 @@ async function startJefeCall(mode){
   jefeLocalStream.getTracks().forEach(t=>jefePeer.addTrack(t,jefeLocalStream));
   wireJefePeer();
   const offer=await jefePeer.createOffer();await jefePeer.setLocalDescription(offer);
-  await sendJefeSignal("offer",{description:offer,mode,fromName:currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"a member"});
+  const fromName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"a member";
+  await sendJefeSignal("offer",{description:offer,mode,fromName});
+  db.functions.invoke("jefe-call-push",{body:{to:peerId,mode,offer,fromName}}).then(({error})=>{
+   if(error)console.warn("Background call alert was not sent:",error.message);
+  }).catch(error=>console.warn("Background call alert was not sent:",error));
   showJefeCall("Calling "+activeConversationName+"…",mode);
  }catch(e){
   say("Couldn't start call: "+(e?.message||String(e)));
@@ -2151,7 +2209,7 @@ async function handleJefeCallSignal(p){
  if(!p||p.to!==currentUser?.id||!p.from)return;
  if(p.kind==="offer"){
   if(jefeCallState){
-  if(jefeCallState.peerId===p.from&&!jefePeer&&!jefePendingOffer)return;
+  if(jefeCallState.peerId===p.from&&jefePendingOffer)return;
   await sendJefeOneOffSignal(p.from,"busy");
   return;
 }
@@ -2189,7 +2247,7 @@ async function acceptJefeCall(){
   showJefeCall("Connecting…",jefeCallState.mode);
  }catch(e){say("Couldn't accept call: "+e.message);await cleanupJefeCall();}
 }
-async function declineJefeCall(){stopJefeRingtone();await sendJefeSignal("decline");await cleanupJefeCall();}
+async function declineJefeCall(){stopJefeRingtone();if(jefeCallInviteId)await db.from("jefe_call_invites").update({status:"declined"}).eq("id",jefeCallInviteId);await sendJefeSignal("decline");await cleanupJefeCall();}
 async function endJefeCall(){await sendJefeSignal("hangup");await cleanupJefeCall();}
 function toggleJefeMute(){if(!jefeLocalStream)return;const t=jefeLocalStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;document.getElementById("jefeMuteBtn").textContent=t.enabled?"Mute":"Unmute";}}
 function toggleJefeCamera(){if(!jefeLocalStream)return;const t=jefeLocalStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;document.getElementById("jefeCameraBtn").textContent=t.enabled?"Camera off":"Camera on";}}
