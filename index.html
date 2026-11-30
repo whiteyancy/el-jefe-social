@@ -884,14 +884,32 @@ async function saveProfile(){
  }
 }
 
+async function optimizeJefeImage(file,maxWidth=1600,maxHeight=1600,quality=.8){
+ if(!file||!file.type.startsWith("image/")||file.type==="image/gif")return file;
+ try{
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,maxWidth/bitmap.width,maxHeight/bitmap.height);
+  const width=Math.max(1,Math.round(bitmap.width*scale));
+  const height=Math.max(1,Math.round(bitmap.height*scale));
+  if(scale===1&&file.size<=1024*1024)return file;
+  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas unavailable");
+  ctx.drawImage(bitmap,0,0,width,height);bitmap.close();
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Image conversion failed")),"image/webp",quality));
+  const base=file.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9._-]/g,"_")||"jefe-image";
+  return new File([blob],base+".webp",{type:"image/webp",lastModified:Date.now()});
+ }catch(e){console.warn("EL JEFE image optimization skipped:",e);return file;}
+}
+
 async function uploadAvatar(){
- const file=document.getElementById("avatarFile").files[0];
+ let file=document.getElementById("avatarFile").files[0];
  if(!file){say("Choose a picture first.");return;}
  if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
  if(file.size>5*1024*1024){say("Profile pictures must be under 5 MB.");return;}
+ file=await optimizeJefeImage(file,800,800,.82);
  const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
  say("Uploading profile picture...");
- const {error}=await db.storage.from("avatars").upload(path,file);
+ const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type});
  if(error){say("Upload failed: "+error.message);return;}
  const {data}=db.storage.from("avatars").getPublicUrl(path);
  const {error:updateError}=await db.from("profiles").update({avatar_url:data.publicUrl}).eq("id",currentUser.id);
@@ -901,7 +919,7 @@ async function uploadAvatar(){
  loadFeed();
 }
 
-function previewCoverPhoto(input){
+function previewCoverPhotofunction previewCoverPhoto(input){
  const file=input?.files?.[0];
  const preview=document.getElementById("myProfileCover");
  const status=document.getElementById("coverUploadStatus");
@@ -916,25 +934,25 @@ function previewCoverPhoto(input){
 }
 async function uploadCoverPhoto(){
  const input=document.getElementById("coverFile");
- const file=input.files[0];
+ let file=input.files[0];
  const button=document.getElementById("uploadCoverButton");
  const status=document.getElementById("coverUploadStatus");
  const preview=document.getElementById("myProfileCover");
  if(!file){say("Choose a cover photo first.");if(status)status.textContent="Choose a cover photo first.";return;}
  if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
  if(file.size>8*1024*1024){say("Cover photos must be under 8 MB.");return;}
+ file=await optimizeJefeImage(file,1600,900,.8);
  const path=currentUser.id+"/cover-"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
  if(button){button.disabled=true;button.textContent="Uploading…";}
  if(status)status.textContent="Uploading your cover photo…";
  say("Uploading your cover photo…");
- const {error}=await db.storage.from("avatars").upload(path,file);
+ const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type});
  if(error){
   if(button){button.disabled=false;button.textContent="Upload cover photo";}
   if(status)status.textContent="Upload failed. Your previous cover photo is still saved.";
   say("Cover upload failed: "+error.message);return;
  }
  const {data}=db.storage.from("avatars").getPublicUrl(path);
- // Show the uploaded image immediately while the profile record is saved.
  if(preview){preview.style.backgroundImage="url("+JSON.stringify(data.publicUrl)+")";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center";}
  const {error:updateError}=await db.from("profiles").update({cover_photo_url:data.publicUrl}).eq("id",currentUser.id);
  if(updateError){
@@ -948,21 +966,22 @@ async function uploadCoverPhoto(){
  await loadProfile();
 }
 
-async function uploadProfileWallpaper(){
- const file=document.getElementById("wallpaperFile").files[0];
+async function uploadProfileWallpaperasync function uploadProfileWallpaper(){
+ let file=document.getElementById("wallpaperFile").files[0];
  if(!file){say("Choose a wallpaper image first.");return;}
  if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
  if(file.size>8*1024*1024){say("Profile wallpapers must be under 8 MB.");return;}
+ file=await optimizeJefeImage(file,1600,1200,.78);
  const path=currentUser.id+"/wallpaper-"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
  say("Uploading your profile wallpaper…");
- const {error}=await db.storage.from("avatars").upload(path,file);
+ const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type});
  if(error){say("Wallpaper upload failed: "+error.message);return;}
  const {data}=db.storage.from("avatars").getPublicUrl(path);
  const {error:updateError}=await db.from("profiles").update({profile_wallpaper_url:data.publicUrl}).eq("id",currentUser.id);
  if(updateError){say("Wallpaper uploaded but profile update failed: "+updateError.message);return;}
  say("Profile wallpaper updated! 💜");await loadProfile();
 }
-function favoriteSongEmbed(url){
+function favoriteSongEmbedfunction favoriteSongEmbed(url){
  let parsed;try{parsed=new URL(url);}catch{return null;}
  if(parsed.protocol!=="https:")return null;
  const host=parsed.hostname.toLowerCase().replace(/^www\./,"");
@@ -1202,11 +1221,12 @@ async function createPost(){
  if(isPublishingPost)return;
  const publishButton=document.querySelector('#createPage button[onclick="createPost()"]');
  const box=document.getElementById("postText");
- const file=document.getElementById("postFile").files[0];
+ let file=document.getElementById("postFile").files[0];
  const content=box.value.trim();
  if(!content&&!file){say("Write something or choose a photo/video.");return;}
  if(file&&(!file.type.startsWith("image/")&&!file.type.startsWith("video/"))){say("Choose an image or video file.");return;}
  if(file&&file.size>50*1024*1024){say("Media files must be under 50 MB.");return;}
+ if(file&&file.type.startsWith("image/"))file=await optimizeJefeImage(file,1600,1600,.8);
  isPublishingPost=true;
  if(publishButton){publishButton.disabled=true;publishButton.textContent="Uploading…";}
  try{
@@ -1262,11 +1282,13 @@ async function publishStory(){
  button.disabled=true;button.textContent="Uploading…";
  const id=crypto.randomUUID();
  const safeName=f=>f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
- const mediaPath=currentUser.id+"/"+id+"/media-"+safeName(media);
+ let optimizedMedia=media;
+  if(media.type.startsWith("image/"))optimizedMedia=await optimizeJefeImage(media,1600,1600,.8);
+  const mediaPath=currentUser.id+"/"+id+"/media-"+safeName(optimizedMedia);
  const musicPath=music?currentUser.id+"/"+id+"/music-"+safeName(music):null;
  try{
   say("Uploading your story…");
-  let up=await db.storage.from("stories").upload(mediaPath,media,{upsert:false});
+  let up=await db.storage.from("stories").upload(mediaPath,optimizedMedia,{upsert:false,contentType:optimizedMedia.type});
   if(up.error)throw up.error;
   if(musicPath){
    up=await db.storage.from("stories").upload(musicPath,music,{upsert:false});
