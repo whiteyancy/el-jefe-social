@@ -37,5 +37,6 @@ create policy "Recipients can update call invite status"
 on public.jefe_call_invites for update to authenticated
 using (recipient_id = (select auth.uid()))
 with check (recipient_id = (select auth.uid()));
-grant select, update on public.jefe_call_invites to authenticated;
+revoke update on public.jefe_call_invites from authenticated;
+grant select, update(status) on public.jefe_call_invites to authenticated;
 revoke insert, delete on public.jefe_call_invites from anon, authenticated;
