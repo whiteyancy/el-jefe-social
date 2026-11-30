@@ -729,6 +729,7 @@ async function claimPendingJefeReferral(){
 }
 
 async function saveProfile(){
+ if(!currentUser){say("Please sign in again before saving your profile.");return;}
  const displayName=document.getElementById("profileName").value.trim();
  const username=document.getElementById("profileUsername").value.trim().toLowerCase();
  const bio=document.getElementById("profileBio").value.trim();
@@ -740,9 +741,19 @@ async function saveProfile(){
  if(!/^[a-z0-9_]{3,24}$/.test(username)){say("Username must be 3–24 characters: letters, numbers, or underscores.");return;}
  if(website&&!/^https?:\/\//i.test(website))website="https://"+website;
  if(website){try{new URL(website);}catch{say("Enter a valid website URL.");return;}}
- const {error}=await db.from("profiles").update({display_name:displayName,username,bio,headline,pronouns,location,website}).eq("id",currentUser.id);
- if(error){say(error.code==="23505"?"That username is already taken. Try another.":error.message);return;}
- say("Your profile customization has been saved! 👑");await loadProfile();loadFeed();loadMembers();
+ const updates={id:currentUser.id,display_name:displayName,username,bio,headline,pronouns,location,website};
+ say("Saving your profile…");
+ try{
+  const {data,error}=await db.from("profiles").upsert(updates,{onConflict:"id"}).select("id,display_name,username").single();
+  if(error){say(error.code==="23505"?"That username is already taken. Try another.":"Couldn't save profile: "+error.message);return;}
+  if(!data?.id){say("The save wasn't confirmed by the database. Please try again.");return;}
+  say("Your profile customization has been saved! 👑");
+  await loadProfile();
+  await Promise.all([loadFeed(),loadMembers()]);
+ }catch(e){
+  say("Profile save failed: "+(e?.message||String(e)));
+  console.error("EL JEFE profile save failed",e);
+ }
 }
 
 async function uploadAvatar(){
