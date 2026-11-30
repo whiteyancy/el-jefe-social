@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#1c102b"/>
+<path d="M92 154h328l-28 66H120z" fill="#d5a5ff"/>
+<path d="M126 204l-25-94 100 67 55-112 55 112 100-67-25 94" fill="#c58aff" stroke="#f0dcff" stroke-width="12" stroke-linejoin="round"/>
+<text x="256" y="350" text-anchor="middle" font-family="Arial,sans-serif" font-size="150" font-weight="900" fill="#fff">J</text>
+<path d="M115 395h282" stroke="#d5a5ff" stroke-width="18" stroke-linecap="round"/>
+</svg>
