@@ -39,6 +39,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 
 .small{font-size:13px;color:#bda9d1}
 #message{color:#d7b5ff;margin:12px 0}
+.profile-save-status{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-weight:700;line-height:1.4}.profile-save-status.pending{display:block;background:#342449;border:1px solid #9b73c7;color:#ead8ff}.profile-save-status.success{display:block;background:#123d2c;border:1px solid #38b879;color:#baffd7}.profile-save-status.error{display:block;background:#451c2a;border:1px solid #d85b7b;color:#ffd5df}
 .post-name{font-weight:bold;color:#d5a5ff}
 .post-date{font-size:12px;color:#a996b8;margin-top:5px}
 .post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:15px 0}
@@ -151,7 +152,8 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <label class="small" for="profileLocation">Location</label><input id="profileLocation" maxlength="80" placeholder="City or region">
 <label class="small" for="profileWebsite">Website</label><input id="profileWebsite" maxlength="200" placeholder="https://your-site.com">
 <label class="small" for="profileBio">Bio</label><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea>
-<button onclick="saveProfile()">Save profile customization</button>
+<button id="saveProfileButton" type="button" onclick="saveProfile()">Save profile customization</button>
+<div id="profileSaveStatus" class="profile-save-status" role="status" aria-live="polite"></div>
 </div>
 <div class="panel"><h3>📌 Recent profile activity</h3><p class="small">Your latest posts and community activity.</p><div id="myProfileActivity">Loading activity…</div></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button><button data-page="jefeAIPage" onclick="showPage('jefeAIPage',this)">🤖<br>JEFE AI</button></nav>
@@ -729,7 +731,10 @@ async function claimPendingJefeReferral(){
 }
 
 async function saveProfile(){
- if(!currentUser){say("Please sign in again before saving your profile.");return;}
+ const status=document.getElementById("profileSaveStatus");
+ const button=document.getElementById("saveProfileButton");
+ const showSaveStatus=(kind,message)=>{status.className="profile-save-status "+kind;status.textContent=message;};
+ if(!currentUser){showSaveStatus("error","⚠️ Please sign in again before saving your profile.");return;}
  const displayName=document.getElementById("profileName").value.trim();
  const username=document.getElementById("profileUsername").value.trim().toLowerCase();
  const bio=document.getElementById("profileBio").value.trim();
@@ -737,22 +742,26 @@ async function saveProfile(){
  const pronouns=document.getElementById("profilePronouns").value.trim();
  const location=document.getElementById("profileLocation").value.trim();
  let website=document.getElementById("profileWebsite").value.trim();
- if(!displayName||!username){say("Display name and username are required.");return;}
- if(!/^[a-z0-9_]{3,24}$/.test(username)){say("Username must be 3–24 characters: letters, numbers, or underscores.");return;}
+ if(!displayName||!username){showSaveStatus("error","⚠️ Display name and username are required.");return;}
+ if(!/^[a-z0-9_]{3,24}$/.test(username)){showSaveStatus("error","⚠️ Username must be 3–24 characters: letters, numbers, or underscores.");return;}
  if(website&&!/^https?:\/\//i.test(website))website="https://"+website;
- if(website){try{new URL(website);}catch{say("Enter a valid website URL.");return;}}
+ if(website){try{new URL(website);}catch{showSaveStatus("error","⚠️ Enter a valid website URL.");return;}}
  const updates={id:currentUser.id,display_name:displayName,username,bio,headline,pronouns,location,website};
- say("Saving your profile…");
+ button.disabled=true;button.textContent="Saving…";
+ showSaveStatus("pending","⏳ Saving your profile…");
  try{
   const {data,error}=await db.from("profiles").upsert(updates,{onConflict:"id"}).select("id,display_name,username").single();
-  if(error){say(error.code==="23505"?"That username is already taken. Try another.":"Couldn't save profile: "+error.message);return;}
-  if(!data?.id){say("The save wasn't confirmed by the database. Please try again.");return;}
-  say("Your profile customization has been saved! 👑");
+  if(error){showSaveStatus("error",error.code==="23505"?"⚠️ That username is already taken. Try another.":"⚠️ Couldn't save profile: "+error.message);return;}
+  if(!data?.id){showSaveStatus("error","⚠️ The database didn't confirm the save. Please try again.");return;}
+  showSaveStatus("success","✓ Profile saved successfully! Your changes are live on EL JEFE.");
   await loadProfile();
   await Promise.all([loadFeed(),loadMembers()]);
+  showSaveStatus("success","✓ Profile saved successfully! Your changes are live on EL JEFE.");
  }catch(e){
-  say("Profile save failed: "+(e?.message||String(e)));
+  showSaveStatus("error","⚠️ Profile save failed: "+(e?.message||String(e)));
   console.error("EL JEFE profile save failed",e);
+ }finally{
+  button.disabled=false;button.textContent="Save profile customization";
  }
 }
 
