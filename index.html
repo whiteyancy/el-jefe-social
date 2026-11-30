@@ -2055,26 +2055,12 @@ async function setupJefeCallChannel(peerId){
  const previous=jefeCallChannel;
  jefeCallChannel=null;jefeCallPeerId=null;
  if(previous)await db.removeChannel(previous);
- // Send all call signals to the other member's private inbox. This prevents
- // offers, answers, and ICE candidates being lost before a shared room is joined.
+ // Outgoing members may send to another member's inbox, but only the inbox
+ // owner may subscribe/read it. Sending before subscribe uses Supabase HTTP
+ // Broadcast, so the caller does not need read access to the recipient's inbox.
  const channel=db.channel(jefeUserTopic(peerId),{config:{private:true}});
- try{
-  await new Promise((resolve,reject)=>{
-   let settled=false;
-   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);error?reject(error):resolve();};
-   const timer=setTimeout(()=>finish(new Error("The other member's call inbox timed out. Make sure both members are online and try again.")),12000);
-   channel.subscribe(status=>{
-    if(status==="SUBSCRIBED")finish();
-    else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")finish(new Error("Couldn't connect to the other member's private call inbox. Check incoming-call permissions."));
-   });
-  });
-  jefeCallChannel=channel;jefeCallPeerId=peerId;
-  return channel;
- }catch(error){
-  await db.removeChannel(channel);
-  if(jefeCallChannel===channel){jefeCallChannel=null;jefeCallPeerId=null;}
-  throw error;
- }
+ jefeCallChannel=channel;jefeCallPeerId=peerId;
+ return channel;
 }
 async function sendJefeSignal(kind,data={}){
  if(!jefeCallState)throw new Error("There is no active call to signal.");
@@ -2086,15 +2072,8 @@ async function sendJefeSignal(kind,data={}){
 async function sendJefeOneOffSignal(userId,kind){
  const channel=db.channel(jefeUserTopic(userId),{config:{private:true}});
  try{
-  await new Promise((resolve,reject)=>{
-   let settled=false;
-   const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);error?reject(error):resolve();};
-   const timer=setTimeout(()=>finish(new Error("Could not reach the member's call inbox.")),10000);
-   channel.subscribe(status=>{
-    if(status==="SUBSCRIBED")finish();
-    else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")finish(new Error("Could not connect to the member's call inbox."));
-   });
-  });
+  // Send before subscribing: Supabase uses HTTP Broadcast and checks the
+  // sender's INSERT policy without requiring SELECT access to the inbox.
   const result=await channel.send({type:"broadcast",event:"signal",payload:{from:currentUser.id,to:userId,kind}});
   if(result!=="ok")throw new Error("Call response wasn't delivered ("+result+").");
  }finally{await db.removeChannel(channel);}
