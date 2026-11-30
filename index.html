@@ -1643,7 +1643,7 @@ async function loadMembers(){
   button.onclick=()=>toggleFollow(p.id,following.has(p.id),button);
   const blockButton=document.createElement("button");blockButton.className="secondary";blockButton.textContent="Block";
   blockButton.onclick=()=>blockMember(p.id,p.display_name||p.username||"Member");
-  const circleButton=document.createElement("button");circleButton.className="secondary";circleButton.textContent="＋ My Circle";circleButton.onclick=()=>addToMyCircle(p.id,p.display_name||p.username||"Member");
+  const circleButton=document.createElement("button");circleButton.className="secondary";circleButton.type="button";circleButton.textContent="＋ My Circle";circleButton.onclick=()=>addToMyCircle(p.id,p.display_name||p.username||"Member",circleButton);
   const messageButton=document.createElement("button");
   messageButton.className="secondary";messageButton.textContent="Message";
   messageButton.onclick=()=>openConversation(p.id,p.display_name||p.username||"Member");
@@ -1698,24 +1698,38 @@ async function leaveCommunity(id){
  const {error}=await db.from("community_members").delete().eq("community_id",id).eq("user_id",currentUser.id);
  if(error){say("Couldn't leave community: "+error.message);return;}say("You left the community.");await loadCommunities();
 }
-async function addToMyCircle(userId,name){
- if(!currentUser)return;
- if(userId===currentUser.id)return;
- const {data:addedRows,error}=await db.from("jefe_circle_members").upsert(
-  {owner_id:currentUser.id,member_id:userId},
-  {onConflict:"owner_id,member_id",ignoreDuplicates:true}
- ).select("owner_id,member_id");
- if(error){say("Couldn't add "+name+" to My Circle: "+error.message+" — run the Phase 2 SQL migration.");return;}
- if(!addedRows||!addedRows.length){say(name+" is already in your My Circle.");return;}
- const notices=await db.from("notifications").insert([
-  {recipient_id:currentUser.id,actor_id:currentUser.id,type:"circle_added",body:"You added "+name+" to your My Circle 💜"},
-  {recipient_id:userId,actor_id:currentUser.id,type:"circle_included",body:"You were added to "+(currentUser.user_metadata?.display_name||currentUser.email||"a member")+"'s My Circle 💜"}
- ]);
- if(notices.error){
-  say(name+" was added to your My Circle, but the notifications couldn't be sent: "+notices.error.message);
-  return;
+async function addToMyCircle(userId,name,button){
+ if(!currentUser){say("Please sign in to use My Circle.");return;}
+ if(userId===currentUser.id){say("You can't add yourself to My Circle.");return;}
+ if(button){button.disabled=true;button.textContent="Adding…";}
+ say("Adding "+name+" to your My Circle…");
+ try{
+  const {data:addedRows,error}=await db.from("jefe_circle_members").insert({
+   owner_id:currentUser.id,
+   member_id:userId
+  }).select("owner_id,member_id");
+  if(error){
+   if(error.code==="23505"){
+    say(name+" is already in your My Circle.");
+    if(button){button.textContent="✓ In My Circle";button.disabled=true;}
+    return;
+   }
+   throw error;
+  }
+  const notices=await db.from("notifications").insert([
+   {recipient_id:currentUser.id,actor_id:currentUser.id,type:"circle_added",body:"You added "+name+" to your My Circle 💜"},
+   {recipient_id:userId,actor_id:currentUser.id,type:"circle_included",body:"You were added to "+(currentUser.user_metadata?.display_name||"a member")+"'s My Circle 💜"}
+  ]);
+  if(button){button.textContent="✓ In My Circle";button.disabled=true;}
+  if(notices.error){
+   say(name+" was added to your My Circle, but notifications couldn't be sent: "+notices.error.message);
+   return;
+  }
+  say("✓ "+name+" added to My Circle! You both have been notified 💜");
+ }catch(error){
+  if(button){button.disabled=false;button.textContent="＋ My Circle";}
+  say("Couldn't add "+name+" to My Circle: "+(error?.message||String(error)));
  }
- say(name+" added to My Circle 💜 You and "+name+" have both been notified.");
 }
 async function removeFromMyCircle(userId,name){
  const {error}=await db.from("jefe_circle_members").delete().eq("owner_id",currentUser.id).eq("member_id",userId);
