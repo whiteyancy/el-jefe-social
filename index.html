@@ -192,6 +192,7 @@ const SUPABASE_URL="https://chthnznwtytqjfsvukcx.supabase.co";
 const SUPABASE_KEY="sb_publishable_srtUkuBsM4Hi3DU-00v32A_MSlqfc4X";
 const JEFE_VAPID_PUBLIC_KEY="BN1iDU00Mua9BB8mdeDPfvYOPQRAVR0W2C3ofCqxXFTSRoCl8TSyX3lgOxYR4vQ7q8WXVgiNEPuEBK3R1MVmu_c";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+window.jefeDb=db;
 
 let currentUser=null;
 let profileMap={};
@@ -465,6 +466,7 @@ async function stopJefeIncomingListener(){
  if(jefeIncomingChannel){await db.removeChannel(jefeIncomingChannel);jefeIncomingChannel=null;}
 }
 function showApp(user){
+ window.jefeShowApp=showApp;
  currentUser=user;
  startJefeIncomingListener();
  registerJefeServiceWorker();

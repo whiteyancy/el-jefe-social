@@ -14,13 +14,14 @@
       button.disabled = true;
       say("Logging in...");
       try {
-        if (!window.supabase?.createClient) throw new Error("Login service did not load. Refresh the page and try again.");
-        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const client = window.jefeDb;
+        if (!client) throw new Error("EL JEFE authentication is still starting. Refresh the page and try again.");
         const { data, error } = await client.auth.signInWithPassword({ email, password });
         if (error) throw error;
         if (!data?.user) throw new Error("Login did not return a user. Please try again.");
-        say("Login successful. Loading EL JEFE...");
-        window.location.reload();
+        if (typeof window.jefeShowApp !== "function") throw new Error("Your account was accepted, but EL JEFE did not finish loading. Please refresh and try again.");
+        window.jefeShowApp(data.user);
+        say("Logged in successfully.");
       } catch (error) {
         say("Login error: " + (error?.message || String(error)));
       } finally { button.disabled = false; }
