@@ -1,0 +1,13 @@
+{
+ "name": "EL JEFE",
+ "short_name": "EL JEFE",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#100b18",
+ "theme_color": "#1c102b",
+ "description": "The EL JEFE social community",
+ "icons": [
+  { "src": "./jefe-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+ ]
+}
