@@ -2003,6 +2003,36 @@ const jefeIceServers=[{urls:"stun:stun.l.google.com:19302"}];
 function jefePairTopic(a,b){return "jefe-call:"+[a,b].sort().join(":");}
 function jefeUserTopic(userId){return "jefe-call-user:"+userId;}
 let jefeRingtoneTimer=null,jefeRingtoneContext=null;
+let jefeRingbackTimer=null,jefeRingbackContext=null;
+async function startJefeRingback(){
+ stopJefeRingback();
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  jefeRingbackContext=new AudioContextClass();
+  if(jefeRingbackContext.state==="suspended")await jefeRingbackContext.resume();
+  const ring=()=>{
+   if(!jefeRingbackContext||jefeRingbackContext.state!=="running")return;
+   const now=jefeRingbackContext.currentTime;
+   [440,480].forEach(frequency=>{
+    const oscillator=jefeRingbackContext.createOscillator();
+    const gain=jefeRingbackContext.createGain();
+    oscillator.type="sine";oscillator.frequency.value=frequency;
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.exponentialRampToValueAtTime(0.055,now+0.08);
+    gain.gain.setValueAtTime(0.055,now+1.8);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+2);
+    oscillator.connect(gain);gain.connect(jefeRingbackContext.destination);
+    oscillator.start(now);oscillator.stop(now+2.02);
+   });
+  };
+  ring();jefeRingbackTimer=setInterval(ring,6000);
+ }catch(error){console.warn("Outgoing ringback sound unavailable:",error);}
+}
+function stopJefeRingback(){
+ if(jefeRingbackTimer){clearInterval(jefeRingbackTimer);jefeRingbackTimer=null;}
+ if(jefeRingbackContext){const ctx=jefeRingbackContext;jefeRingbackContext=null;ctx.close().catch(()=>{});}
+}
 async function startJefeRingtone(){
  stopJefeRingtone();
  try{
@@ -2086,6 +2116,7 @@ async function startJefeCall(mode){
  const peerId=activeConversationId;
  try{
   jefeCallState={peerId,mode,initiator:true};
+  await startJefeRingback();
   document.getElementById("jefeCallTitle").textContent=mode==="video"?"📹 Video call":"📞 Audio call";
   document.getElementById("jefeCallStatus").textContent="Starting call…";
   document.getElementById("jefeIncomingActions").classList.add("hidden");
@@ -2106,7 +2137,7 @@ async function startJefeCall(mode){
 function wireJefePeer(){
  jefePeer.onicecandidate=e=>{if(e.candidate)sendJefeSignal("candidate",{candidate:e.candidate});};
  jefePeer.ontrack=e=>{const v=document.getElementById("jefeRemoteVideo");v.srcObject=e.streams[0];};
- jefePeer.onconnectionstatechange=()=>{const st=jefePeer?.connectionState;if(st==="connected")document.getElementById("jefeCallStatus").textContent="Connected";if(st==="failed"||st==="disconnected")document.getElementById("jefeCallStatus").textContent="Connection interrupted. Trying to reconnect…";};
+ jefePeer.onconnectionstatechange=()=>{const st=jefePeer?.connectionState;if(st==="connected"){stopJefeRingback();document.getElementById("jefeCallStatus").textContent="Connected";}if(st==="failed"||st==="disconnected")document.getElementById("jefeCallStatus").textContent="Connection interrupted. Trying to reconnect…";};
 }
 function showJefeCall(title,mode){
  document.getElementById("jefeCallTitle").textContent=mode==="video"?"📹 Video call":"📞 Audio call";
@@ -2136,9 +2167,11 @@ async function handleJefeCallSignal(p){
  }else if(p.kind==="candidate"){
   if(jefePeer?.remoteDescription)try{await jefePeer.addIceCandidate(p.candidate);}catch(e){console.warn(e);}else jefeQueuedCandidates.push(p.candidate);
  }else if(p.kind==="answer"&&jefePeer){
+  stopJefeRingback();
   await jefePeer.setRemoteDescription(p.description);
   for(const c of jefeQueuedCandidates.splice(0))await jefePeer.addIceCandidate(c);
  }else if(p.kind==="hangup"||p.kind==="decline"||p.kind==="busy"){
+  stopJefeRingback();
   document.getElementById("jefeCallStatus").textContent=p.kind==="busy"?"Member is busy":"Call ended";
   setTimeout(cleanupJefeCall,900);
  }
@@ -2162,6 +2195,7 @@ function toggleJefeMute(){if(!jefeLocalStream)return;const t=jefeLocalStream.get
 function toggleJefeCamera(){if(!jefeLocalStream)return;const t=jefeLocalStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;document.getElementById("jefeCameraBtn").textContent=t.enabled?"Camera off":"Camera on";}}
 async function cleanupJefeCall(){
  stopJefeRingtone();
+ stopJefeRingback();
  if(jefeLocalStream)jefeLocalStream.getTracks().forEach(t=>t.stop());
  jefeLocalStream=null;if(jefePeer){jefePeer.close();jefePeer=null;}
  if(jefeCallChannel){await db.removeChannel(jefeCallChannel);jefeCallChannel=null;}
