@@ -466,7 +466,6 @@ async function stopJefeIncomingListener(){
  if(jefeIncomingChannel){await db.removeChannel(jefeIncomingChannel);jefeIncomingChannel=null;}
 }
 function showApp(user){
- window.jefeShowApp=showApp;
  currentUser=user;
  startJefeIncomingListener();
  registerJefeServiceWorker();
@@ -486,6 +485,7 @@ function showApp(user){
  loadMembers();
  loadNotificationCount();
 }
+window.jefeShowApp=showApp;
 
 function showLogin(){
  if(currentUser&&"serviceWorker" in navigator){
