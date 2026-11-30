@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   if (subError) throw subError;
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
-  const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:admin@el-jefe.app";
+  const subject = Deno.env.get("VAPID_SUBJECT") || "https://whiteyancy.github.io/el-jefe-social/";
   webpush.setVapidDetails(subject, publicKey, privateKey);
   const pushPayload = JSON.stringify({
    title: mode === "video" ? "Incoming EL JEFE video call 👑" : "Incoming EL JEFE call 👑",
