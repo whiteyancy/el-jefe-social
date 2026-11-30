@@ -4,6 +4,7 @@ self.addEventListener("push", event => {
  const title = payload.title || "Incoming EL JEFE call 👑";
  const options = {
   body: payload.body || "Someone is calling you on EL JEFE.",
+  icon: "./jefe-icon.svg",
   tag: payload.tag || "jefe-incoming-call",
   renotify: true,
   requireInteraction: true,
