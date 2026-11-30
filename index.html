@@ -255,7 +255,7 @@ function jefeNotificationTime(value){
 }
 function jefeNotificationKind(type){
  const kinds={
-  like:["❤️","Like"],comment:["💬","Comment"],follow:["👤","New follower"],
+  like:["❤️","Like"],comment:["💬","Comment"],follow:["👤","New follower"],follow_sent:["➕","Following"],
   message:["✉️","Message"],mention:["📣","Mention"],repost:["✈️","JEFE IT"],
   reply:["↩️","Reply"],tag:["🏷️","Tag"]
  };
@@ -2124,18 +2124,26 @@ async function toggleFollow(id,isFollowing,button){
   say("Couldn't "+(isFollowing?"unfollow":"follow")+" this member: "+result.error.message);
   return;
  }
- let notificationError=null;
+ let notificationError=null,confirmationError=null;
  if(!isFollowing&&id!==currentUser.id){
-  const {error}=await db.from("notifications").insert({
+  const targetNotice=await db.from("notifications").insert({
    recipient_id:id,
    actor_id:currentUser.id,
    type:"follow",
    body:"started following you 👑"
   });
-  notificationError=error;
+  notificationError=targetNotice.error;
+  const ownNotice=await db.from("notifications").insert({
+   recipient_id:currentUser.id,
+   actor_id:currentUser.id,
+   type:"follow_sent",
+   body:"You are now following this member."
+  });
+  confirmationError=ownNotice.error;
  }
  if(button){button.disabled=false;button.textContent=isFollowing?"Follow":"Unfollow";}
- say(isFollowing?"You're no longer following this member.":notificationError?"You're following this member, but their notification couldn't be sent: "+notificationError.message:"✓ You're now following this member! They'll get a notification.");
+ const followMessage=notificationError?"You're following this member, but their notification couldn't be sent: "+notificationError.message:confirmationError?"You're following this member, but your confirmation notification couldn't be saved: "+confirmationError.message:"✓ You're now following this member! Both notification updates have been sent.";
+ say(isFollowing?"You're no longer following this member.":followMessage);
  await loadMembers();
 }
 
