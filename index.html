@@ -70,7 +70,35 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .filter-adjust label{font-size:13px;color:#d8c5e8}
 .filter-adjust input{grid-column:1/-1;margin:0;padding:0;accent-color:#b77aff}
 .rank-card{margin-top:12px;padding:13px;border:1px solid #65418a;border-radius:12px;background:linear-gradient(135deg,#28143b,#171020)}.rank-top{display:flex;align-items:center;gap:12px}.rank-emblem{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;font-size:30px;background:#49305f;border:2px solid #c58aff;flex:0 0 58px}.rank-name{font-size:20px;font-weight:bold;color:#e4c4ff}.rank-meta{font-size:12px;color:#bda9d1;margin-top:4px}.rank-track{height:10px;background:#100b18;border-radius:99px;overflow:hidden;margin:12px 0 5px;border:1px solid #49305f}.rank-fill{height:100%;width:0;background:linear-gradient(90deg,#9b54dc,#f0c4ff);border-radius:99px;transition:width .3s}.rank-next{font-size:12px;color:#cbb6df}.notification-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.notification-header .small{margin:6px 0 0}.notification-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}.notification-filter{flex:1;white-space:nowrap;background:#261a34;border:1px solid #65418a;color:#cbb6df;border-radius:999px;padding:10px 14px;margin:0}.notification-filter.active{background:#9b54dc;border-color:#d5a5ff;color:white;box-shadow:0 0 12px rgba(155,84,220,.3)}.notification-empty{text-align:center;padding:28px 12px}.notification-row{transition:background .2s,border-color .2s,transform .2s}.notification-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:1px solid #9b54dc;background:#30213f}.notification-row:active{transform:scale(.99)}.bottom-nav{grid-template-columns:repeat(6,1fr)}
-.ai-card{background:linear-gradient(145deg,#241332,#171020);border:1px solid #8053a8;border-radius:14px;padding:16px;margin-bottom:16px}.ai-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b18;border:1px solid #49305f;border-radius:10px;padding:13px;min-height:70px;margin-top:10px;color:#ead8fa}.ai-tools{display:flex;gap:6px;flex-wrap:wrap}.ai-tools button{flex:1;min-width:110px}</style>
+.ai-card{background:linear-gradient(145deg,#241332,#171020);border:1px solid #8053a8;border-radius:14px;padding:16px;margin-bottom:16px}.ai-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b18;border:1px solid #49305f;border-radius:10px;padding:13px;min-height:70px;margin-top:10px;color:#ead8fa}.ai-tools{display:flex;gap:6px;flex-wrap:wrap}.ai-tools button{flex:1;min-width:110px}
+/* EL JEFE post experience polish */
+.post{position:relative;overflow:hidden;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;background:linear-gradient(155deg,#241a31 0%,#1d1528 58%,#191122 100%);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.post:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#9b54dc,#d5a5ff,transparent);opacity:.8}
+.post:hover{transform:translateY(-2px);border-color:#8053a8;box-shadow:0 13px 30px rgba(0,0,0,.24),0 0 0 1px rgba(197,138,255,.08)}
+.post-name{font-size:15px;letter-spacing:.1px;margin-top:5px}.post-date{margin:5px 0 10px}.post-content{font-size:15px}
+.reaction-bar{gap:7px;padding:8px 0 10px;border-top:1px solid rgba(180,145,210,.12);margin:12px 0 7px}
+.reaction-button{border-radius:999px;min-width:54px;transition:transform .16s ease,background .16s ease,border-color .16s ease;cursor:pointer}
+.reaction-button:hover{transform:translateY(-2px);background:#49305f}.reaction-button:active{transform:scale(.92)}
+.reaction-button.reaction-selected{background:linear-gradient(135deg,#7540a5,#49305f);border-color:#e2c2ff;box-shadow:0 0 0 2px rgba(213,165,255,.13),0 0 15px rgba(155,84,220,.25)}
+.reaction-button.reaction-pop{animation:jefeReactionPop .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes jefeReactionPop{0%{transform:scale(.82)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+.post-actions{padding-top:9px;border-top:1px solid rgba(180,145,210,.12);gap:8px}
+.post-actions button{border-radius:999px;padding:10px 14px;transition:transform .16s ease,background .16s ease,border-color .16s ease}
+.post-actions button:hover{transform:translateY(-1px);background:#604078;border-color:#b77aff}.post-actions button:active{transform:scale(.96)}
+.comments-area{animation:jefePanelIn .22s ease;background:linear-gradient(145deg,rgba(38,27,51,.98),rgba(18,12,26,.95));border:1px solid rgba(155,84,220,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+@keyframes jefePanelIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.comments-heading{color:#e4c4ff;display:flex;align-items:center;gap:8px}
+.comment{gap:10px;padding:11px 0}.comment-bubble{background:linear-gradient(145deg,#382b46,#30263b);border:1px solid rgba(197,138,255,.1);border-radius:15px 15px 15px 5px;padding:10px 13px}
+.comment-author{color:#e4c4ff}.comment-reply{margin-left:38px;padding-left:12px;border-left:2px solid #8053a8}
+.comment-actions button{border-radius:999px;padding:5px 10px;background:rgba(155,84,220,.1);transition:background .15s ease}
+.comment-actions button:hover{background:rgba(155,84,220,.3)}
+.comment-composer{position:sticky;bottom:8px;background:#21172e;border:1px solid #65418a;border-radius:999px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.comment-composer input{border:0;background:transparent;margin:0;outline:none}.comment-composer button{border-radius:999px;white-space:nowrap}
+.post-media{transition:filter .2s ease,transform .25s ease}.post:focus-within{border-color:#9b54dc}
+@media(hover:none){.post:hover{transform:none}}
+@media(max-width:480px){.post{padding:14px;border-radius:16px}.reaction-button{min-width:48px;padding:8px 9px}.post-actions button{flex:1}.comment-reply{margin-left:22px}}
+
+</style>
 </head>
 <body>
 <header>
@@ -1063,7 +1091,8 @@ async function loadFeed(){
   });
   const commentButton=document.createElement("button");
   commentButton.className="secondary post-action";commentButton.dataset.count=String(commentCounts[target.id]||0);commentButton.textContent="💬 Comments · "+commentButton.dataset.count;
-  commentButton.onclick=()=>showComments(target.id,card);
+  commentButton.setAttribute("aria-expanded","false");
+  commentButton.onclick=()=>{const opening=!card.querySelector(".comments-area");commentButton.setAttribute("aria-expanded",String(opening));showComments(target.id,card);};
   const sharePostButton=document.createElement("button");
   sharePostButton.className="secondary";sharePostButton.textContent="↗ Share";
   sharePostButton.onclick=()=>sharePost(post,target);
@@ -1186,7 +1215,7 @@ async function sharePost(post,target=post){
  }catch(e){if(e?.name!=="AbortError")say("Couldn't share the post: "+(e?.message||String(e)));}
 }
 
-function paintReactionState(postId){
+function paintReactionState(postId,animatedEmoji=null){
  document.querySelectorAll('article.post[data-target-post-id="'+postId+'"]').forEach(card=>{
   card.querySelectorAll(".reaction-button[data-reaction]").forEach(button=>{
    const emoji=button.dataset.reaction;
@@ -1196,6 +1225,7 @@ function paintReactionState(postId){
    button.classList.toggle("reaction-selected",mine);
    button.setAttribute("aria-pressed",String(mine));
    button.title=mine?"Remove your reaction":"React with "+emoji;
+   if(animatedEmoji===emoji&&mine){button.classList.remove("reaction-pop");void button.offsetWidth;button.classList.add("reaction-pop");}
   });
  });
 }
@@ -1211,7 +1241,7 @@ async function toggleReaction(postId,reaction,button){
  }else{
   feedLikes=[...feedLikes,{post_id:postId,user_id:currentUser.id,reaction}];
  }
- paintReactionState(postId);
+ paintReactionState(postId,reaction);
  if(button)button.disabled=true;
  let error=null;
  if(existing&&(existing.reaction||"💜")===reaction){
@@ -1233,13 +1263,13 @@ async function toggleReaction(postId,reaction,button){
 
 async function showComments(postId,card){
  const old=card.querySelector(".comments-area");
- if(old){old.remove();return;}
- const area=document.createElement("div");area.className="comments-area";
+ if(old){old.remove();const toggle=card.querySelector('.post-action');if(toggle)toggle.setAttribute('aria-expanded','false');return;}
+ const area=document.createElement("div");area.className="comments-area";area.setAttribute("aria-label","Post comments");
  area.textContent="Loading comments...";card.append(area);
  const {data:comments,error}=await db.from("comments").select("*").eq("post_id",postId).order("created_at");
  if(error){area.textContent="Couldn't load comments: "+error.message;return;}
  area.replaceChildren();
- const title=document.createElement("h4");title.className="comments-heading";title.textContent="Comments · "+(comments||[]).length;area.append(title);
+ const title=document.createElement("h4");title.className="comments-heading";title.textContent="💬 Conversation · "+(comments||[]).length;area.append(title);
  const ids=[...new Set((comments||[]).map(c=>c.user_id))];
  let names={};
  if(ids.length){
