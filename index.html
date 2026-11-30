@@ -1476,6 +1476,13 @@ async function loadJefeShorts(){
   box.querySelectorAll("video.short-video").forEach(video=>jefeShortsObserver.observe(video));
  }
 }
+function prepareJefeLazyMedia(element){
+ if(!element)return element;
+ if(element.tagName==="IMG"){element.loading="lazy";element.decoding="async";element.fetchPriority="low";}
+ if(element.tagName==="VIDEO"){element.preload="none";element.playsInline=true;}
+ return element;
+}
+
 async function loadFeed(){
  const feed=document.getElementById("feed");
  feed.textContent="Loading posts...";
