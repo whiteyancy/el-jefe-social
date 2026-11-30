@@ -972,17 +972,15 @@ async function loadFeed(){
  const {data:originalRows,error:originalError}=originalIds.length?await db.from("posts").select("*").in("id",originalIds):{data:[],error:null};
  if(originalError){feed.textContent="Couldn't load shared posts: "+originalError.message;return;}
  const originals={};(originalRows||[]).forEach(p=>originals[p.id]=p);
- const userIds=[...new Set([...posts.map(p=>p.user_id),...(originalRows||[]).map(p=>p.user_id)])];
  const postIds=[...new Set([...posts.map(p=>p.id),...originalIds])];
- const [pr,lr]=await Promise.all([
-  db.from("profiles").select("id,display_name,username,bio,avatar_url").in("id",userIds),
-  db.from("likes").select("post_id,user_id,reaction").in("post_id",postIds)
- ]);
- if(pr.error){feed.textContent="Couldn't load profiles: "+pr.error.message;return;}
- if(lr.error){feed.textContent="Couldn't load reactions: "+lr.error.message;return;}
+ const {data:likesData,error:likesError}=await db.from("likes").select("post_id,user_id,reaction").in("post_id",postIds);
+ if(likesError){feed.textContent="Couldn't load reactions: "+likesError.message;return;}
+ const likes=likesData||[];
+ const userIds=[...new Set([...posts.map(p=>p.user_id),...(originalRows||[]).map(p=>p.user_id),...likes.map(l=>l.user_id)])];
+ const {data:profilesData,error:profilesError}=await db.from("profiles").select("id,display_name,username,bio,avatar_url").in("id",userIds);
+ if(profilesError){feed.textContent="Couldn't load profiles: "+profilesError.message;return;}
  profileMap={};
- (pr.data||[]).forEach(p=>profileMap[p.id]=p);
- const likes=lr.data||[];
+ (profilesData||[]).forEach(p=>profileMap[p.id]=p);
  feed.replaceChildren();
 
  posts.forEach(post=>{
