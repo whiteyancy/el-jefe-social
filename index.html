@@ -391,9 +391,17 @@ if(loginEmail&&loginPassword){
 
 function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="shortsPage"){loadJefeShorts();}if(pageId==="communitiesPage"){loadCommunities();}if(pageId==="myCirclePage"){loadMyCircle();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
+let jefeIncomingStarting=false;
 async function startJefeIncomingListener(){
- if(!currentUser||jefeIncomingChannel)return;
- try{jefeIncomingChannel=await setupJefeIncomingChannel();}catch(e){console.warn("Incoming call listener:",e.message);say("Call alerts couldn't start: "+e.message);}
+ if(!currentUser||jefeIncomingChannel||jefeIncomingStarting)return;
+ jefeIncomingStarting=true;
+ try{
+  jefeIncomingChannel=await setupJefeIncomingChannel();
+  console.info("EL JEFE incoming-call inbox connected.");
+ }catch(e){
+  console.warn("Incoming call listener:",e.message);
+  say("Call alerts couldn't start: "+e.message);
+ }finally{jefeIncomingStarting=false;}
 }
 async function stopJefeIncomingListener(){
  if(jefeIncomingChannel){await db.removeChannel(jefeIncomingChannel);jefeIncomingChannel=null;}
@@ -1993,12 +2001,17 @@ function jefePairTopic(a,b){return "jefe-call:"+[a,b].sort().join(":");}
 function jefeUserTopic(userId){return "jefe-call-user:"+userId;}
 async function setupJefeIncomingChannel(){
  const channel=db.channel(jefeUserTopic(currentUser.id),{config:{private:true}});
- channel.on("broadcast",{event:"signal"},({payload})=>handleJefeCallSignal(payload));
+ channel.on("broadcast",{event:"signal"},({payload})=>{
+  handleJefeCallSignal(payload).catch(error=>{
+   console.error("Incoming JEFE call signal failed:",error);
+   say("Incoming call couldn't be opened: "+(error?.message||String(error)));
+  });
+ });
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(new Error("Incoming-call listener timed out. Check the incoming-call SQL policy.")),10000);
+  const timer=setTimeout(async()=>{await db.removeChannel(channel);reject(new Error("Incoming-call listener timed out. Please reconnect and try again."));},12000);
   channel.subscribe(status=>{
    if(status==="SUBSCRIBED"){clearTimeout(timer);resolve(channel);}
-   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timer);reject(new Error("Incoming-call listener isn't authorized. Check the incoming-call SQL policy."));}
+   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timer);db.removeChannel(channel);reject(new Error("Incoming-call listener couldn't connect. Please reconnect and try again."));}
   });
  });
 }
@@ -2006,16 +2019,17 @@ async function setupJefeCallChannel(peerId){
  const previous=jefeCallChannel;
  jefeCallChannel=null;jefeCallPeerId=null;
  if(previous)await db.removeChannel(previous);
- const channel=db.channel(jefePairTopic(currentUser.id,peerId),{config:{private:true}});
- channel.on("broadcast",{event:"signal"},({payload})=>handleJefeCallSignal(payload));
+ // Send all call signals to the other member's private inbox. This prevents
+ // offers, answers, and ICE candidates being lost before a shared room is joined.
+ const channel=db.channel(jefeUserTopic(peerId),{config:{private:true}});
  try{
   await new Promise((resolve,reject)=>{
    let settled=false;
    const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);error?reject(error):resolve();};
-   const timer=setTimeout(()=>finish(new Error("Call signaling timed out. Check the call setup SQL.")),10000);
+   const timer=setTimeout(()=>finish(new Error("The other member's call inbox timed out. Make sure both members are online and try again.")),12000);
    channel.subscribe(status=>{
     if(status==="SUBSCRIBED")finish();
-    else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")finish(new Error("Secure call signaling couldn't connect. Check the call setup SQL and try again."));
+    else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")finish(new Error("Couldn't connect to the other member's private call inbox. Check incoming-call permissions."));
    });
   });
   jefeCallChannel=channel;jefeCallPeerId=peerId;
@@ -2027,21 +2041,11 @@ async function setupJefeCallChannel(peerId){
  }
 }
 async function sendJefeSignal(kind,data={}){
- if(!jefeCallState)return;
+ if(!jefeCallState)throw new Error("There is no active call to signal.");
+ if(!jefeCallChannel||jefeCallPeerId!==jefeCallState.peerId)await setupJefeCallChannel(jefeCallState.peerId);
  const payload={from:currentUser.id,to:jefeCallState.peerId,kind,...data};
- if(jefeCallChannel){const result=await jefeCallChannel.send({type:"broadcast",event:"signal",payload});if(result!=="ok")throw new Error("Call signal was not delivered ("+result+"). Please try again.");}else throw new Error("Call signaling is not connected. Please try again.");
- if(kind==="offer"){
-  const outgoing=db.channel(jefeUserTopic(jefeCallState.peerId),{config:{private:true}});
-  await new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(new Error("Recipient call alert channel timed out.")),10000);
-   outgoing.subscribe(status=>{
-    if(status==="SUBSCRIBED"){clearTimeout(timer);resolve();}
-    else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){clearTimeout(timer);reject(new Error("Could not open recipient call alert channel."));}
-   });
-  });
-  try{const result=await outgoing.send({type:"broadcast",event:"signal",payload});if(result==="error")throw new Error("Could not deliver incoming call alert.");}
-  finally{await db.removeChannel(outgoing);}
- }
+ const result=await jefeCallChannel.send({type:"broadcast",event:"signal",payload});
+ if(result!=="ok")throw new Error("Call signal wasn't delivered ("+result+"). Please try again.");
 }
 async function startJefeCall(mode){
  if(!activeConversationId||!currentUser){say("Open a member conversation before starting a call.");return;}
@@ -2061,7 +2065,7 @@ async function startJefeCall(mode){
   jefeLocalStream.getTracks().forEach(t=>jefePeer.addTrack(t,jefeLocalStream));
   wireJefePeer();
   const offer=await jefePeer.createOffer();await jefePeer.setLocalDescription(offer);
-  await sendJefeSignal("offer",{description:offer,mode});
+  await sendJefeSignal("offer",{description:offer,mode,fromName:currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"a member"});
   showJefeCall("Calling "+activeConversationName+"…",mode);
  }catch(e){
   say("Couldn't start call: "+(e?.message||String(e)));
@@ -2091,9 +2095,9 @@ async function handleJefeCallSignal(p){
 }
   jefeCallState={peerId:p.from,mode:p.mode||"audio",initiator:false};
   jefePendingOffer=p.description;
-  const {data}=await db.from("profiles").select("display_name,username").eq("id",p.from).maybeSingle();
+  const callerName=p.fromName||"a member";
   document.getElementById("jefeCallTitle").textContent=p.mode==="video"?"📹 Incoming video call":"📞 Incoming audio call";
-  document.getElementById("jefeCallStatus").textContent="Incoming call"+(data?" from "+(data.display_name||data.username||"member"):"");
+  document.getElementById("jefeCallStatus").textContent="Incoming call from "+callerName+"…";
   document.getElementById("jefeIncomingActions").classList.remove("hidden");
   document.getElementById("jefeLocalVideo").style.display="none";document.getElementById("jefeRemoteVideo").style.display="none";
   document.getElementById("jefeCallOverlay").classList.add("active");
