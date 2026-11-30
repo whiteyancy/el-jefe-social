@@ -1626,6 +1626,10 @@ async function loadMembers(){
  const filtered=(profiles||[]).filter(p=>!blocked.has(p.id)&&((p.display_name||"").toLowerCase().includes(term)||(p.username||"").toLowerCase().includes(term)));
  const {data:follows, error:followError}=await db.from("follows").select("following_id").eq("follower_id",currentUser.id);
  if(followError){box.textContent="Couldn't load follows: "+followError.message;return;}
+ const {data:circleRows,error:circleError}=await db.from("jefe_circle_members").select("member_id").eq("owner_id",currentUser.id);
+ if(circleError){box.textContent="Couldn't load My Circle: "+circleError.message;return;}
+ const myCircle=new Set((circleRows||[]).map(x=>x.member_id));
+ if(followError){box.textContent="Couldn't load follows: "+followError.message;return;}
  const following=new Set((follows||[]).map(f=>f.following_id));
  box.replaceChildren();
  if(!filtered.length){box.textContent="No members found yet.";return;}
@@ -1643,7 +1647,7 @@ async function loadMembers(){
   button.onclick=()=>toggleFollow(p.id,following.has(p.id),button);
   const blockButton=document.createElement("button");blockButton.className="secondary";blockButton.textContent="Block";
   blockButton.onclick=()=>blockMember(p.id,p.display_name||p.username||"Member");
-  const circleButton=document.createElement("button");circleButton.className="secondary";circleButton.type="button";circleButton.textContent="＋ My Circle";circleButton.onclick=()=>addToMyCircle(p.id,p.display_name||p.username||"Member",circleButton);
+  const circleButton=document.createElement("button");circleButton.className="secondary";circleButton.type="button";circleButton.textContent=myCircle.has(p.id)?"✓ In My Circle":"＋ My Circle";circleButton.disabled=myCircle.has(p.id);circleButton.onclick=()=>addToMyCircle(p.id,p.display_name||p.username||"Member",circleButton);
   const messageButton=document.createElement("button");
   messageButton.className="secondary";messageButton.textContent="Message";
   messageButton.onclick=()=>openConversation(p.id,p.display_name||p.username||"Member");
