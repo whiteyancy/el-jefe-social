@@ -11,7 +11,6 @@
 <link rel="apple-touch-icon" href="./jefe-icon.svg">
 <title>EL JEFE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#100b18;color:white;font-family:Arial,sans-serif}
@@ -124,7 +123,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <input id="password" type="password" placeholder="Password">
 <input id="signupName" placeholder="Display name for new account">
 <button onclick="signup()">Create account</button>
-<button class="secondary" id="loginBtn" type="button" onclick="login()">Log in</button>
+<button class="secondary" id="loginBtn" type="button">Log in</button>
 </div>
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
@@ -2619,5 +2618,6 @@ db.auth.onAuthStateChange((event,session)=>{
  if(!session&&currentUser)showLogin();
 });
 </script>
+<script src="./login.js?v=1"></script>
 </body>
 </html>
