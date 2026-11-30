@@ -1640,7 +1640,7 @@ async function loadMembers(){
   viewProfileButton.onclick=()=>openPublicProfile(p.id);
   const button=document.createElement("button");
   button.textContent=following.has(p.id)?"Unfollow":"Follow";
-  button.onclick=()=>toggleFollow(p.id,following.has(p.id));
+  button.onclick=()=>toggleFollow(p.id,following.has(p.id),button);
   const blockButton=document.createElement("button");blockButton.className="secondary";blockButton.textContent="Block";
   blockButton.onclick=()=>blockMember(p.id,p.display_name||p.username||"Member");
   const circleButton=document.createElement("button");circleButton.className="secondary";circleButton.textContent="＋ My Circle";circleButton.onclick=()=>addToMyCircle(p.id,p.display_name||p.username||"Member");
@@ -2110,16 +2110,23 @@ async function sendMessage(){
  await loadConversation();
 }
 
-async function toggleFollow(id,isFollowing){
+async function toggleFollow(id,isFollowing,button){
+ if(!currentUser)return;
+ if(button){button.disabled=true;button.textContent=isFollowing?"Unfollowing…":"Following…";}
  let result;
  if(isFollowing){
   result=await db.from("follows").delete().eq("follower_id",currentUser.id).eq("following_id",id);
  }else{
   result=await db.from("follows").insert({follower_id:currentUser.id,following_id:id});
  }
- if(result.error){say(result.error.message);return;}
- say(isFollowing?"Member unfollowed.":"You're following this member!");
- loadMembers();
+ if(result.error){
+  if(button){button.disabled=false;button.textContent=isFollowing?"Unfollow":"Follow";}
+  say("Couldn't "+(isFollowing?"unfollow":"follow")+" this member: "+result.error.message);
+  return;
+ }
+ if(button){button.disabled=false;button.textContent=isFollowing?"Follow":"Unfollow";}
+ say(isFollowing?"You're no longer following this member.":"✓ You're now following this member!");
+ await loadMembers();
 }
 
 window.runJefeAI = function(mode){
