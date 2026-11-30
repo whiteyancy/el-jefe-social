@@ -376,7 +376,7 @@ if(loginEmail&&loginPassword){
  }));
 }
 
-function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="shortsPage"){loadJefeShorts();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
+function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="shortsPage"){loadJefeShorts();}if(pageId==="communitiesPage"){loadCommunities();}if(pageId==="myCirclePage"){loadMyCircle();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
 async function startJefeIncomingListener(){
  if(!currentUser||jefeIncomingChannel)return;
@@ -999,11 +999,13 @@ async function createPost(){
    image_url:mediaUrl,
    media_type:mediaType,
    media_filter:file?serializeMediaFilter():null,
-   location:document.getElementById("postLocation").value.trim()||null
+   location:document.getElementById("postLocation").value.trim()||null,
+   community_id:document.getElementById("postCommunity").value||null
   });
   if(error){say("Media uploaded, but the post wasn't published: "+error.message);return;}
   const {error:pointsError}=await db.rpc("award_post_points");
   box.value="";
+  document.getElementById("postCommunity").value="";
   document.getElementById("postFile").value="";
   document.getElementById("postLocation").value="";
   setMediaPreview(null);
@@ -1641,11 +1643,89 @@ async function loadMembers(){
   button.onclick=()=>toggleFollow(p.id,following.has(p.id));
   const blockButton=document.createElement("button");blockButton.className="secondary";blockButton.textContent="Block";
   blockButton.onclick=()=>blockMember(p.id,p.display_name||p.username||"Member");
+  const circleButton=document.createElement("button");circleButton.className="secondary";circleButton.textContent="＋ My Circle";circleButton.onclick=()=>addToMyCircle(p.id,p.display_name||p.username||"Member");
   const messageButton=document.createElement("button");
   messageButton.className="secondary";messageButton.textContent="Message";
   messageButton.onclick=()=>openConversation(p.id,p.display_name||p.username||"Member");
-  item.append(name,presence,bio,viewProfileButton,button,messageButton,blockButton);box.append(item);
+  item.append(name,presence,bio,viewProfileButton,button,circleButton,messageButton,blockButton);box.append(item);
  });
+}
+
+
+/* Phase 2: Communities + My Circle */
+async function loadCommunities(){
+ if(!currentUser)return;
+ const box=document.getElementById("communitiesList");if(!box)return;box.textContent="Loading communities…";
+ const term=(document.getElementById("communitySearch")?.value||"").trim();
+ let q=db.from("communities").select("id,name,slug,description,created_by,created_at").order("created_at",{ascending:false}).limit(100);
+ if(term)q=q.ilike("name","%"+term.replace(/[%_]/g,"")+"%");
+ const results=await Promise.all([q,db.from("community_members").select("community_id,user_id,role")]);
+ const communities=results[0].data,members=results[1].data,error=results[0].error||results[1].error;
+ if(error){box.textContent="Community setup needs attention: "+error.message+" — run the Phase 2 SQL migration.";return;}
+ const mine=new Set((members||[]).filter(m=>m.user_id===currentUser.id).map(m=>m.community_id));
+ const counts={};(members||[]).forEach(m=>counts[m.community_id]=(counts[m.community_id]||0)+1);
+ const selector=document.getElementById("postCommunity");
+ if(selector){const previous=selector.value;selector.replaceChildren();const all=document.createElement("option");all.value="";all.textContent="Everyone · Main feed";selector.append(all);(communities||[]).filter(c=>mine.has(c.id)).forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=c.name;selector.append(o);});selector.value=previous;}
+ box.replaceChildren();
+ if(!communities?.length){box.textContent="No communities yet. Create the first one!";return;}
+ communities.forEach(c=>{
+  const card=document.createElement("article");card.className="post";
+  const h=document.createElement("h3");h.textContent="👥 "+c.name;
+  const d=document.createElement("p");d.className="small";d.textContent=c.description||"A place for members to connect.";
+  const meta=document.createElement("p");meta.className="small";meta.textContent=(counts[c.id]||0)+" members";
+  const actions=document.createElement("div");const joined=mine.has(c.id);
+  const btn=document.createElement("button");btn.className=joined?"secondary":"";btn.textContent=joined?(c.created_by===currentUser.id?"Creator":"Leave community"):"＋ Join community";btn.disabled=c.created_by===currentUser.id;btn.onclick=()=>joined?leaveCommunity(c.id):joinCommunity(c.id);actions.append(btn);
+  if(joined){const postBtn=document.createElement("button");postBtn.className="secondary";postBtn.textContent="Post to community";postBtn.onclick=()=>{document.getElementById("postCommunity").value=c.id;showPage("createPage",document.querySelector('[data-page="createPage"]'));};actions.append(postBtn);}
+  card.append(h,d,meta,actions);box.append(card);
+ });
+}
+async function createCommunity(){
+ const name=document.getElementById("communityName").value.trim(),description=document.getElementById("communityDescription").value.trim();
+ if(name.length<3){say("Community names must be at least 3 characters.");return;}
+ const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+"-"+crypto.randomUUID().slice(0,8);
+ const {data,error}=await db.from("communities").insert({name,slug,description:description||null,created_by:currentUser.id}).select("id").single();
+ if(error){say("Couldn't create community: "+error.message);return;}
+ const {error:memberError}=await db.from("community_members").insert({community_id:data.id,user_id:currentUser.id,role:"owner"});
+ if(memberError){say("Community created, but owner membership needs attention: "+memberError.message);return;}
+ document.getElementById("communityName").value="";document.getElementById("communityDescription").value="";say("Your community is live! 👑");await loadCommunities();
+}
+async function joinCommunity(id){
+ const {error}=await db.from("community_members").upsert({community_id:id,user_id:currentUser.id,role:"member"},{onConflict:"community_id,user_id"});
+ if(error){say("Couldn't join community: "+error.message);return;}say("You joined the community!");await loadCommunities();
+}
+async function leaveCommunity(id){
+ if(!confirm("Leave this community?"))return;
+ const {error}=await db.from("community_members").delete().eq("community_id",id).eq("user_id",currentUser.id);
+ if(error){say("Couldn't leave community: "+error.message);return;}say("You left the community.");await loadCommunities();
+}
+async function addToMyCircle(userId,name){
+ if(userId===currentUser.id)return;
+ const {error}=await db.from("jefe_circle_members").upsert({owner_id:currentUser.id,member_id:userId},{onConflict:"owner_id,member_id"});
+ if(error){say("Couldn't add "+name+" to My Circle: "+error.message+" — run the Phase 2 SQL migration.");return;}say(name+" added to My Circle 💜");
+}
+async function removeFromMyCircle(userId,name){
+ const {error}=await db.from("jefe_circle_members").delete().eq("owner_id",currentUser.id).eq("member_id",userId);
+ if(error){say("Couldn't remove member: "+error.message);return;}say(name+" removed from My Circle.");await loadMyCircle();
+}
+async function loadMyCircle(){
+ if(!currentUser)return;
+ const box=document.getElementById("myCircleList");if(!box)return;box.textContent="Loading your circle…";
+ const {data:rows,error}=await db.from("jefe_circle_members").select("member_id,created_at").eq("owner_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){box.textContent="My Circle setup needs attention: "+error.message+" — run the Phase 2 SQL migration.";return;}
+ const ids=(rows||[]).map(r=>r.member_id);if(!ids.length){box.textContent="Your circle is empty. Go to Discover → Find Members and tap ＋ My Circle.";return;}
+ const results=await Promise.all([db.from("profiles").select("id,username,display_name,avatar_url,bio").in("id",ids),getBlockedIds()]);
+ if(results[0].error){box.textContent="Couldn't load circle members: "+results[0].error.message;return;}
+ box.replaceChildren();
+ (results[0].data||[]).filter(p=>!results[1].has(p.id)).forEach(p=>{
+  const row=document.createElement("div");row.className="message-friend";
+  if(p.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
+  const info=document.createElement("div");info.className="message-friend-info";
+  const n=document.createElement("div");n.className="message-friend-name";n.textContent=p.display_name||p.username||"Member";
+  const bio=document.createElement("div");bio.className="message-friend-preview";bio.textContent=p.bio||"In your circle";info.append(n,bio);row.append(info);
+  const view=document.createElement("button");view.className="secondary";view.textContent="View";view.onclick=()=>openPublicProfile(p.id);
+  const remove=document.createElement("button");remove.className="secondary";remove.textContent="Remove";remove.onclick=()=>removeFromMyCircle(p.id,p.display_name||p.username||"Member");row.append(view,remove);box.append(row);
+ });
+ if(!box.children.length)box.textContent="Your circle is empty.";
 }
 
 let activeConversationId=null;
