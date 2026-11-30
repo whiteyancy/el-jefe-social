@@ -2268,7 +2268,7 @@ async function cleanupJefeCall(){
  if(jefeLocalStream)jefeLocalStream.getTracks().forEach(t=>t.stop());
  jefeLocalStream=null;if(jefePeer){jefePeer.close();jefePeer=null;}
  if(jefeCallChannel){await db.removeChannel(jefeCallChannel);jefeCallChannel=null;}
- jefeCallState=null;jefePendingOffer=null;jefeQueuedCandidates=[];
+ jefeCallState=null;jefePendingOffer=null;jefeQueuedCandidates=[];jefeCallInviteId=null;
  document.getElementById("jefeRemoteVideo").srcObject=null;document.getElementById("jefeLocalVideo").srcObject=null;
  document.getElementById("jefeCallOverlay").classList.remove("active");document.getElementById("jefeIncomingActions").classList.add("hidden");
 }
