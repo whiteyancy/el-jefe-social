@@ -487,6 +487,12 @@ function showApp(user){
 }
 
 function showLogin(){
+ if(currentUser&&"serviceWorker" in navigator){
+  navigator.serviceWorker.ready.then(async registration=>{
+   const sub=await registration.pushManager.getSubscription();
+   if(sub){await db.from("jefe_push_subscriptions").delete().eq("endpoint",sub.endpoint);await sub.unsubscribe();}
+  }).catch(()=>{});
+ }
  stopPresence();
  stopMessageRealtime();
  stopJefeIncomingListener();
