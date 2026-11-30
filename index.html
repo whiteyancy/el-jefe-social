@@ -70,7 +70,8 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .filter-adjust{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin:10px 0}
 .filter-adjust label{font-size:13px;color:#d8c5e8}
 .filter-adjust input{grid-column:1/-1;margin:0;padding:0;accent-color:#b77aff}
-.rank-card{margin-top:12px;padding:13px;border:1px solid #65418a;border-radius:12px;background:linear-gradient(135deg,#28143b,#171020)}.rank-top{display:flex;align-items:center;gap:12px}.rank-emblem{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;font-size:30px;background:#49305f;border:2px solid #c58aff;flex:0 0 58px}.rank-name{font-size:20px;font-weight:bold;color:#e4c4ff}.rank-meta{font-size:12px;color:#bda9d1;margin-top:4px}.rank-track{height:10px;background:#100b18;border-radius:99px;overflow:hidden;margin:12px 0 5px;border:1px solid #49305f}.rank-fill{height:100%;width:0;background:linear-gradient(90deg,#9b54dc,#f0c4ff);border-radius:99px;transition:width .3s}.rank-next{font-size:12px;color:#cbb6df}.notification-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.notification-header .small{margin:6px 0 0}.notification-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}.notification-filter{flex:1;white-space:nowrap;background:#261a34;border:1px solid #65418a;color:#cbb6df;border-radius:999px;padding:10px 14px;margin:0}.notification-filter.active{background:#9b54dc;border-color:#d5a5ff;color:white;box-shadow:0 0 12px rgba(155,84,220,.3)}.notification-empty{text-align:center;padding:28px 12px}.notification-row{transition:background .2s,border-color .2s,transform .2s}.notification-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:1px solid #9b54dc;background:#30213f}.notification-row:active{transform:scale(.99)}.bottom-nav{grid-template-columns:repeat(6,1fr)}
+.rank-card{margin-top:12px;padding:13px;border:1px solid #65418a;border-radius:12px;background:linear-gradient(135deg,#28143b,#171020)}.rank-top{display:flex;align-items:center;gap:12px}.rank-emblem{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;font-size:30px;background:#49305f;border:2px solid #c58aff;flex:0 0 58px}.rank-name{font-size:20px;font-weight:bold;color:#e4c4ff}.rank-meta{font-size:12px;color:#bda9d1;margin-top:4px}.rank-track{height:10px;background:#100b18;border-radius:99px;overflow:hidden;margin:12px 0 5px;border:1px solid #49305f}.rank-fill{height:100%;width:0;background:linear-gradient(90deg,#9b54dc,#f0c4ff);border-radius:99px;transition:width .3s}.rank-next{font-size:12px;color:#cbb6df}.notification-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.notification-header .small{margin:6px 0 0}.notification-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}.notification-filter{flex:1;white-space:nowrap;background:#261a34;border:1px solid #65418a;color:#cbb6df;border-radius:999px;padding:10px 14px;margin:0}.notification-filter.active{background:#9b54dc;border-color:#d5a5ff;color:white;box-shadow:0 0 12px rgba(155,84,220,.3)}.notification-empty{text-align:center;padding:28px 12px}.notification-row{transition:background .2s,border-color .2s,transform .2s}.notification-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:1px solid #9b54dc;background:#30213f}.notification-row:active{transform:scale(.99)}.bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))}
+.shorts-feed{height:min(70vh,760px);overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;display:grid;gap:14px;padding:2px 2px 14px}.short-card{scroll-snap-align:start;min-height:min(68vh,720px);display:flex;flex-direction:column;gap:8px}.short-card .short-video{width:100%;height:min(48vh,520px);min-height:220px;object-fit:contain;background:#050308;border-radius:14px}.short-card .short-caption{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.short-card .short-actions{display:flex;gap:7px;flex-wrap:wrap}.short-card .short-actions button{flex:1;min-width:75px}@media(max-width:480px){.bottom-nav button{font-size:10px;padding:9px 1px}.shorts-feed{height:70vh}.short-card{min-height:66vh}.short-card .short-video{height:44vh;min-height:200px}}
 .ai-card{background:linear-gradient(145deg,#241332,#171020);border:1px solid #8053a8;border-radius:14px;padding:16px;margin-bottom:16px}.ai-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b18;border:1px solid #49305f;border-radius:10px;padding:13px;min-height:70px;margin-top:10px;color:#ead8fa}.ai-tools{display:flex;gap:6px;flex-wrap:wrap}.ai-tools button{flex:1;min-width:110px}
 /* EL JEFE post experience polish */
 .post{position:relative;overflow:hidden;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;background:linear-gradient(155deg,#241a31 0%,#1d1528 58%,#191122 100%);box-shadow:0 8px 24px rgba(0,0,0,.16)}
@@ -122,6 +123,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="message" role="status"></div>
 <section id="app" class="hidden">
 <div id="homePage" class="page active"><h2 class="page-heading">Home 👑</h2><section class="panel" id="storiesPanel"><div class="stories-heading"><h3>Stories</h3><button type="button" class="secondary" onclick="toggleStoryComposer()">＋ Add to story</button></div><p class="small">Stories disappear after 24 hours.</p><div id="storyComposer" class="hidden"><input id="storyMedia" type="file" accept="image/*,video/*"><label class="small" for="storyMusic">🎵 Add music (optional — choose an audio file)</label><input id="storyMusic" type="file" accept="audio/*"><input id="storyMusicTitle" maxlength="80" placeholder="Song title or artist (optional)"><input id="storyCaption" maxlength="180" placeholder="Add a story caption (optional)"><button type="button" onclick="publishStory()">＋ Share story</button></div><div id="storiesList"><p class="small">Loading stories...</p></div></section><h3>Community Feed</h3><div id="feed"></div></div>
+<div id="shortsPage" class="page"><h2 class="page-heading">JEFE Shorts 🎬</h2><div class="panel"><p class="small">Quick videos from the EL JEFE community. Videos play muted as you scroll; use the video controls to turn sound on.</p><button type="button" onclick="showPage('createPage',document.querySelector('[data-page=createPage]'))">＋ Create a Short</button></div><div id="shortsFeed" class="shorts-feed" aria-live="polite"><p class="small">Loading JEFE Shorts…</p></div></div>
 <div id="notificationsPage" class="page"><h2 class="page-heading">Notifications</h2><div class="panel notification-header"><div><h3 style="margin:0">Your activity 👑</h3><p class="small" id="notificationSummary">Your latest activity in one place.</p></div><button class="secondary" type="button" onclick="markAllNotificationsRead()">Mark all read</button></div><div class="notification-filters" role="group" aria-label="Filter notifications"><button type="button" class="notification-filter active" data-filter="all" onclick="setNotificationFilter('all',this)">All</button><button type="button" class="notification-filter" data-filter="unread" onclick="setNotificationFilter('unread',this)">Unread</button><button type="button" class="notification-filter" data-filter="social" onclick="setNotificationFilter('social',this)">Social</button><button type="button" class="notification-filter" data-filter="messages" onclick="setNotificationFilter('messages',this)">Messages</button></div><div class="panel"><div id="notificationsList"><p class="small">Loading notifications...</p></div></div></div>
 <div id="searchPage" class="page"><h2 class="page-heading">Discover 🔎</h2><div class="panel"><h3>People you may like</h3><div id="suggestions" class="small">Loading suggestions...</div></div><div class="panel"><h3>Trending topics 🔥</h3><div id="trendingTopics" class="small">Finding popular topics...</div></div><div class="panel"><h3>Find Members</h3><input id="memberSearch" placeholder="Search members..." oninput="loadMembers()"><div id="members"></div></div></div>
 <div id="createPage" class="page"><h2 class="page-heading">Create a Post ✨</h2><div class="panel"><h3>What's on your mind?</h3><textarea id="postText" maxlength="2000" placeholder="Share something with the EL JEFE community..."></textarea><p class="small">Add a photo or video (optional)</p><input id="postFile" type="file" accept="image/*,video/*"><input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><button class="secondary" type="button" onclick="openCamera()">📷 Take a photo</button><label class="small" for="postLocation">📍 Add photo location (optional)</label><input id="postLocation" maxlength="120" placeholder="City, place, or location name"><div id="filterEditor" class="hidden"><h3>Photo & video filters</h3><p class="small">Choose a look, then fine-tune it. Your selected look will appear on the published post.</p><div id="filterPreviewWrap"></div><div class="filter-presets" id="filterPresets"></div><div class="filter-adjust"><label for="filterBrightness">Brightness</label><span id="brightnessValue" class="small">100%</span><input id="filterBrightness" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterContrast">Contrast</label><span id="contrastValue" class="small">100%</span><input id="filterContrast" type="range" min="50" max="150" value="100"></div><div class="filter-adjust"><label for="filterSaturation">Saturation</label><span id="saturationValue" class="small">100%</span><input id="filterSaturation" type="range" min="0" max="200" value="100"></div><button class="secondary" type="button" onclick="resetMediaFilter()">Reset filters</button></div><button onclick="createPost()">Publish post</button></div></div>
@@ -156,7 +158,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div id="profileSaveStatus" class="profile-save-status" role="status" aria-live="polite"></div>
 </div>
 <div class="panel"><h3>📌 Recent profile activity</h3><p class="small">Your latest posts and community activity.</p><div id="myProfileActivity">Loading activity…</div></div></div>
-<nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button><button data-page="jefeAIPage" onclick="showPage('jefeAIPage',this)">🤖<br>JEFE AI</button></nav>
+<nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="shortsPage" onclick="showPage('shortsPage',this)">🎬<br>Shorts</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button><button data-page="jefeAIPage" onclick="showPage('jefeAIPage',this)">🤖<br>JEFE AI</button></nav>
 </section>
 <div id="jefeCallOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-label="EL JEFE call"><div class="call-card"><h2 id="jefeCallTitle">EL JEFE Call</h2><p id="jefeCallStatus" class="small">Connecting…</p><video id="jefeRemoteVideo" class="call-video" autoplay playsinline></video><video id="jefeLocalVideo" class="call-video" autoplay playsinline muted style="max-height:20vh;margin-top:8px"></video><div class="call-controls"><button id="jefeMuteBtn" type="button" class="secondary" onclick="toggleJefeMute()">Mute</button><button id="jefeCameraBtn" type="button" class="secondary" onclick="toggleJefeCamera()">Camera off</button><button type="button" onclick="endJefeCall()" style="background:#b52d54">Hang up</button></div><div id="jefeIncomingActions" class="call-controls hidden"><button type="button" onclick="acceptJefeCall()">Accept</button><button type="button" class="secondary" onclick="declineJefeCall()">Decline</button></div></div></div></main>
 <div id="storyViewer" class="story-viewer" role="dialog" aria-modal="true" aria-label="Story viewer">
@@ -373,7 +375,7 @@ if(loginEmail&&loginPassword){
  }));
 }
 
-function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
+function showPage(pageId,button){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById(pageId).classList.add("active");document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b===button));if(pageId==="searchPage"){loadMembers();loadDiscover();}if(pageId==="notificationsPage"){loadNotifications();loadNotificationCount();}if(pageId==="profilePage"){loadProfile();loadBlockedMembers();}if(pageId==="homePage"){loadFeed();}if(pageId==="shortsPage"){loadJefeShorts();}if(pageId==="messagesPage"){if(activeConversationId)loadConversation();else loadMessageFriends();}window.scrollTo({top:0,behavior:"smooth"});}
 
 async function startJefeIncomingListener(){
  if(!currentUser||jefeIncomingChannel)return;
@@ -1134,6 +1136,71 @@ async function deleteStory(story){
  await loadStories();
 }
 
+let jefeShortsObserver=null;
+async function loadJefeShorts(){
+ const box=document.getElementById("shortsFeed");
+ if(!box||!currentUser)return;
+ if(jefeShortsObserver){jefeShortsObserver.disconnect();jefeShortsObserver=null;}
+ box.textContent="Loading videos…";
+ const {data:posts,error}=await db.from("posts")
+  .select("id,user_id,content,image_url,media_type,created_at,shared_post_id")
+  .eq("media_type","video").not("image_url","is",null)
+  .order("created_at",{ascending:false}).limit(40);
+ if(error){box.textContent="Couldn't load JEFE Shorts: "+error.message;return;}
+ if(!posts?.length){box.textContent="No Shorts yet. Be the first to upload a video from Create!";return;}
+ const userIds=[...new Set(posts.map(p=>p.user_id))];
+ const postIds=posts.map(p=>p.id);
+ const [profileResult,likeResult,commentResult]=await Promise.all([
+  db.from("profiles").select("id,display_name,username,avatar_url").in("id",userIds),
+  db.from("likes").select("post_id,user_id,reaction").in("post_id",postIds),
+  db.from("comments").select("post_id").in("post_id",postIds)
+ ]);
+ if(profileResult.error){box.textContent="Couldn't load video creators: "+profileResult.error.message;return;}
+ if(likeResult.error){box.textContent="Couldn't load video reactions: "+likeResult.error.message;return;}
+ if(commentResult.error){box.textContent="Couldn't load video comments: "+commentResult.error.message;return;}
+ const creators={};(profileResult.data||[]).forEach(p=>{creators[p.id]=p;profileMap[p.id]=p;});
+ const likes=likeResult.data||[];feedLikes=likes.map(l=>({...l}));
+ const commentCounts={};(commentResult.data||[]).forEach(row=>commentCounts[row.post_id]=(commentCounts[row.post_id]||0)+1);
+ box.replaceChildren();
+ posts.forEach(post=>{
+  const creator=creators[post.user_id]||{};
+  const card=document.createElement("article");card.className="post short-card";
+  card.dataset.targetPostId=post.id;card.id="short-"+post.id;
+  const heading=document.createElement("div");heading.className="post-name";
+  heading.textContent=(creator.display_name||creator.username||"EL JEFE member")+(creator.username?" @"+creator.username:"");
+  card.append(heading);
+  const video=document.createElement("video");video.className="short-video";
+  video.src=post.image_url;video.controls=true;video.playsInline=true;video.muted=true;video.loop=true;video.preload="metadata";
+  video.setAttribute("aria-label","Short video by "+(creator.display_name||creator.username||"EL JEFE member"));
+  card.append(video);
+  if(post.content){const caption=document.createElement("div");caption.className="short-caption";caption.textContent=post.content;card.append(caption);}
+  const postLikes=likes.filter(l=>l.post_id===post.id);
+  const mine=postLikes.some(l=>l.user_id===currentUser.id&&(l.reaction||"💜")==="💜");
+  const like=document.createElement("button");like.type="button";like.className="reaction-button"+(mine?" reaction-selected":"");like.dataset.reaction="💜";
+  like.textContent="💜 "+postLikes.filter(l=>(l.reaction||"💜")==="💜").length;like.setAttribute("aria-pressed",String(mine));
+  like.onclick=()=>toggleReaction(post.id,"💜",like);
+  const comments=document.createElement("button");comments.type="button";comments.className="secondary post-action";
+  comments.textContent="💬 Comments · "+(commentCounts[post.id]||0);comments.setAttribute("aria-expanded","false");
+  comments.onclick=()=>{const opening=!card.querySelector(".comments-area");comments.setAttribute("aria-expanded",String(opening));showComments(post.id,card);};
+  const share=document.createElement("button");share.type="button";share.className="secondary";share.textContent="↗ Share";
+  share.onclick=()=>sharePost(post,post);
+  const repost=document.createElement("button");repost.type="button";repost.className="secondary";repost.textContent="✈️ JEFE IT";
+  repost.disabled=post.user_id===currentUser.id;repost.onclick=()=>jefeIt(post,repost);
+  const actions=document.createElement("div");actions.className="short-actions";actions.append(like,comments,share,repost);card.append(actions);
+  box.append(card);
+ });
+ if("IntersectionObserver" in window){
+  jefeShortsObserver=new IntersectionObserver(entries=>{
+   entries.forEach(entry=>{
+    const video=entry.target;
+    if(entry.isIntersecting&&entry.intersectionRatio>=0.6){
+     const play=video.play();if(play&&typeof play.catch==="function")play.catch(()=>{});
+    }else{video.pause();}
+   });
+  },{root:box,threshold:[0,0.6,1]});
+  box.querySelectorAll("video.short-video").forEach(video=>jefeShortsObserver.observe(video));
+ }
+}
 async function loadFeed(){
  const feed=document.getElementById("feed");
  feed.textContent="Loading posts...";
