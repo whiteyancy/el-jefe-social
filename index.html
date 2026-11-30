@@ -2002,6 +2002,39 @@ let jefeCallChannel=null,jefeCallPeerId=null,jefeCallStarting=false,jefeIncoming
 const jefeIceServers=[{urls:"stun:stun.l.google.com:19302"}];
 function jefePairTopic(a,b){return "jefe-call:"+[a,b].sort().join(":");}
 function jefeUserTopic(userId){return "jefe-call-user:"+userId;}
+let jefeRingtoneTimer=null,jefeRingtoneContext=null;
+async function startJefeRingtone(){
+ stopJefeRingtone();
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(AudioContextClass){
+   jefeRingtoneContext=new AudioContextClass();
+   if(jefeRingtoneContext.state==="suspended")await jefeRingtoneContext.resume();
+   const ring=()=>{
+    if(!jefeRingtoneContext||jefeRingtoneContext.state!=="running")return;
+    const now=jefeRingtoneContext.currentTime;
+    [0,0.42].forEach(offset=>{
+     const oscillator=jefeRingtoneContext.createOscillator();
+     const gain=jefeRingtoneContext.createGain();
+     oscillator.type="sine";oscillator.frequency.value=880;
+     gain.gain.setValueAtTime(0.0001,now+offset);
+     gain.gain.exponentialRampToValueAtTime(0.12,now+offset+0.04);
+     gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.28);
+     oscillator.connect(gain);gain.connect(jefeRingtoneContext.destination);
+     oscillator.start(now+offset);oscillator.stop(now+offset+0.3);
+    });
+   };
+   ring();jefeRingtoneTimer=setInterval(ring,1800);
+  }
+  if(navigator.vibrate)navigator.vibrate([350,180,350,700]);
+ }catch(error){console.warn("Incoming call sound unavailable:",error);}
+}
+function stopJefeRingtone(){
+ if(jefeRingtoneTimer){clearInterval(jefeRingtoneTimer);jefeRingtoneTimer=null;}
+ if(navigator.vibrate)navigator.vibrate(0);
+ if(jefeRingtoneContext){const ctx=jefeRingtoneContext;jefeRingtoneContext=null;ctx.close().catch(()=>{});}
+}
+
 async function setupJefeIncomingChannel(){
  const channel=db.channel(jefeUserTopic(currentUser.id),{config:{private:true}});
  channel.on("broadcast",{event:"signal"},({payload})=>{
@@ -2120,6 +2153,7 @@ async function handleJefeCallSignal(p){
   document.getElementById("jefeIncomingActions").classList.remove("hidden");
   document.getElementById("jefeLocalVideo").style.display="none";document.getElementById("jefeRemoteVideo").style.display="none";
   document.getElementById("jefeCallOverlay").classList.add("active");
+  startJefeRingtone();
  }else if(p.kind==="candidate"){
   if(jefePeer?.remoteDescription)try{await jefePeer.addIceCandidate(p.candidate);}catch(e){console.warn(e);}else jefeQueuedCandidates.push(p.candidate);
  }else if(p.kind==="answer"&&jefePeer){
@@ -2131,6 +2165,7 @@ async function handleJefeCallSignal(p){
  }
 }
 async function acceptJefeCall(){
+ stopJefeRingtone();
  try{
   document.getElementById("jefeIncomingActions").classList.add("hidden");
   await setupJefeCallChannel(jefeCallState.peerId);
@@ -2142,11 +2177,12 @@ async function acceptJefeCall(){
   showJefeCall("Connecting…",jefeCallState.mode);
  }catch(e){say("Couldn't accept call: "+e.message);await cleanupJefeCall();}
 }
-async function declineJefeCall(){await sendJefeSignal("decline");await cleanupJefeCall();}
+async function declineJefeCall(){stopJefeRingtone();await sendJefeSignal("decline");await cleanupJefeCall();}
 async function endJefeCall(){await sendJefeSignal("hangup");await cleanupJefeCall();}
 function toggleJefeMute(){if(!jefeLocalStream)return;const t=jefeLocalStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;document.getElementById("jefeMuteBtn").textContent=t.enabled?"Mute":"Unmute";}}
 function toggleJefeCamera(){if(!jefeLocalStream)return;const t=jefeLocalStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;document.getElementById("jefeCameraBtn").textContent=t.enabled?"Camera off":"Camera on";}}
 async function cleanupJefeCall(){
+ stopJefeRingtone();
  if(jefeLocalStream)jefeLocalStream.getTracks().forEach(t=>t.stop());
  jefeLocalStream=null;if(jefePeer){jefePeer.close();jefePeer=null;}
  if(jefeCallChannel){await db.removeChannel(jefeCallChannel);jefeCallChannel=null;}
