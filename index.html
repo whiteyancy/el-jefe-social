@@ -142,8 +142,9 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div class="profile-stat"><strong id="myPostCount">0</strong><span>Posts</span></div>
 </div>
 <p class="small">Cover photo</p>
-<input id="coverFile" type="file" accept="image/*">
-<button type="button" class="secondary" onclick="uploadCoverPhoto()">Upload cover photo</button>
+<input id="coverFile" type="file" accept="image/*" onchange="previewCoverPhoto(this)">
+<button id="uploadCoverButton" type="button" class="secondary" onclick="uploadCoverPhoto()">Upload cover photo</button>
+<p id="coverUploadStatus" class="small" role="status" aria-live="polite">Your cover photo will appear here after you choose it.</p>
 <p class="small">MySpace-style profile wallpaper</p>
 <div id="myProfileWallpaperPreview" class="profile-wallpaper-preview">Your profile wallpaper</div>
 <input id="wallpaperFile" type="file" accept="image/*">
@@ -803,19 +804,51 @@ async function uploadAvatar(){
  loadFeed();
 }
 
+function previewCoverPhoto(input){
+ const file=input?.files?.[0];
+ const preview=document.getElementById("myProfileCover");
+ const status=document.getElementById("coverUploadStatus");
+ if(!file||!preview)return;
+ if(!file.type.startsWith("image/")){if(status)status.textContent="Please choose an image file.";say("Please choose an image.");input.value="";return;}
+ if(file.size>8*1024*1024){if(status)status.textContent="Cover photos must be under 8 MB.";say("Cover photos must be under 8 MB.");input.value="";return;}
+ const localUrl=URL.createObjectURL(file);
+ preview.style.backgroundImage="url("+JSON.stringify(localUrl)+")";
+ preview.style.backgroundSize="cover";
+ preview.style.backgroundPosition="center";
+ if(status)status.textContent="Cover photo preview ready. Tap Upload cover photo to publish it.";
+}
 async function uploadCoverPhoto(){
- const file=document.getElementById("coverFile").files[0];
- if(!file){say("Choose a cover photo first.");return;}
+ const input=document.getElementById("coverFile");
+ const file=input.files[0];
+ const button=document.getElementById("uploadCoverButton");
+ const status=document.getElementById("coverUploadStatus");
+ const preview=document.getElementById("myProfileCover");
+ if(!file){say("Choose a cover photo first.");if(status)status.textContent="Choose a cover photo first.";return;}
  if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
  if(file.size>8*1024*1024){say("Cover photos must be under 8 MB.");return;}
  const path=currentUser.id+"/cover-"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ if(button){button.disabled=true;button.textContent="Uploading…";}
+ if(status)status.textContent="Uploading your cover photo…";
  say("Uploading your cover photo…");
  const {error}=await db.storage.from("avatars").upload(path,file);
- if(error){say("Cover upload failed: "+error.message);return;}
+ if(error){
+  if(button){button.disabled=false;button.textContent="Upload cover photo";}
+  if(status)status.textContent="Upload failed. Your previous cover photo is still saved.";
+  say("Cover upload failed: "+error.message);return;
+ }
  const {data}=db.storage.from("avatars").getPublicUrl(path);
+ // Show the uploaded image immediately while the profile record is saved.
+ if(preview){preview.style.backgroundImage="url("+JSON.stringify(data.publicUrl)+")";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center";}
  const {error:updateError}=await db.from("profiles").update({cover_photo_url:data.publicUrl}).eq("id",currentUser.id);
- if(updateError){say("Cover uploaded but profile update failed: "+updateError.message);return;}
- say("Cover photo updated! 👑");await loadProfile();
+ if(updateError){
+  if(button){button.disabled=false;button.textContent="Upload cover photo";}
+  if(status)status.textContent="The image uploaded, but your profile could not be updated. Please try again.";
+  say("Cover uploaded but profile update failed: "+updateError.message);return;
+ }
+ if(button){button.disabled=false;button.textContent="Cover photo uploaded ✓";}
+ if(status)status.textContent="Cover photo uploaded successfully! 👑 Your new cover photo is now showing on your profile.";
+ say("Cover photo uploaded successfully! 👑");
+ await loadProfile();
 }
 
 async function uploadProfileWallpaper(){
