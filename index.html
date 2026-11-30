@@ -1483,10 +1483,11 @@ async function loadFeed(){
   sharePostButton.className="secondary";sharePostButton.textContent="↗ Share";
   sharePostButton.onclick=()=>sharePost(post,target);
   const jefeItButton=document.createElement("button");
+  jefeItButton.type="button";
   jefeItButton.className="secondary";jefeItButton.textContent="✈️ JEFE IT";
   jefeItButton.disabled=target.user_id===currentUser.id;
   jefeItButton.title=jefeItButton.disabled?"Your own post":"Share this post to your feed";
-  jefeItButton.onclick=()=>jefeIt(target,jefeItButton);
+  jefeItButton.onclick=async(event)=>{event.preventDefault();event.stopPropagation();await jefeIt(target,jefeItButton);};
   sharePostButton.textContent="↗ Share link";
   const actions=document.createElement("div");actions.className="post-actions";
   actions.append(commentButton,jefeItButton,sharePostButton);
@@ -1552,20 +1553,22 @@ async function editPost(post,contentElement,editButton){
 }
 
 async function jefeIt(post,button){
- if(!currentUser||!post)return;
+ if(!currentUser){say("Please log in before using JEFE IT.");return;}
+ if(!post){say("We couldn't identify that post. Refresh and try again.");return;}
  const originalId=post.shared_post_id||post.id;
  if(!originalId){say("This post couldn't be identified. Refresh and try again.");return;}
- if(post.user_id===currentUser.id){say("That is your own post. 💜");return;}
+ if(post.user_id===currentUser.id){say("You can't JEFE IT your own post.");return;}
  if(button){button.disabled=true;button.textContent="JEFEing…";}
+ say("JEFE IT is working…");
  try{
-  const {data:existing,error:checkError}=await db.from("posts").select("id").eq("user_id",currentUser.id).eq("shared_post_id",originalId).maybeSingle();
-  if(checkError)throw new Error("Could not check your shares: "+checkError.message);
+  const {data:existing,error:checkError}=await db.from("posts").select("id").eq("user_id",currentUser.id).eq("shared_post_id",originalId).limit(1).maybeSingle();
+  if(checkError)throw new Error("Couldn't check whether you already shared this post: "+checkError.message);
   if(existing){
    if(button){button.textContent="✓ JEFE'd";button.disabled=false;}
    say("You already JEFE'd this post. 👑");
    return;
   }
-  const {error:shareError}=await db.from("posts").insert({
+  const {data:sharedPost,error:shareError}=await db.from("posts").insert({
    user_id:currentUser.id,
    content:post.content||"✈️ JEFE'd this post",
    image_url:post.image_url||null,
@@ -1573,35 +1576,36 @@ async function jefeIt(post,button){
    media_filter:post.media_filter||null,
    location:post.location||null,
    shared_post_id:originalId
+  }).select("id").single();
+  if(shareError)throw new Error("Your share couldn't be published: "+shareError.message);
+  const creator=profileMap[post.user_id]||{};
+  const creatorName=creator.display_name||creator.username||"a member";
+  const recipientNotice=await db.from("notifications").insert({
+   recipient_id:post.user_id,
+   actor_id:currentUser.id,
+   type:"repost",
+   post_id:originalId,
+   body:"JEFE'd your post ✈️👑"
   });
-  if(shareError)throw new Error("Could not JEFE IT: "+shareError.message);
-  const notices=await Promise.all([
-   db.from("notifications").insert({
-    recipient_id:post.user_id,
-    actor_id:currentUser.id,
-    type:"repost",
-    post_id:originalId,
-    body:"JEFE'd your post ✈️👑"
-   }),
-   db.from("notifications").insert({
-    recipient_id:currentUser.id,
-    actor_id:currentUser.id,
-    type:"repost_sent",
-    post_id:originalId,
-    body:"You JEFE'd "+(post.author_name||"a member")+"'s post. It's now shared to your feed! ✈️👑"
-   })
-  ]);
-  const failed=notices.filter(result=>result.error);
+  const senderNotice=await db.from("notifications").insert({
+   recipient_id:currentUser.id,
+   actor_id:currentUser.id,
+   type:"repost_sent",
+   post_id:originalId,
+   body:"You JEFE'd "+creatorName+"'s post. It's now shared to your feed! ✈️👑"
+  });
   if(button){button.textContent="✓ JEFE'd";button.disabled=false;}
-  if(failed.length){
-   say("Your post was JEFE'd to your feed, but a notification couldn't be saved: "+failed.map(x=>x.error.message).join("; "));
+  if(recipientNotice.error||senderNotice.error){
+   const errors=[recipientNotice.error,senderNotice.error].filter(Boolean).map(e=>e.message).join("; ");
+   say("Your post was JEFE'd successfully, but a notification failed: "+errors);
   }else{
-   say("You JEFE'd that post! 👑 You got a confirmation, and the original poster was notified.");
+   say("You JEFE'd "+creatorName+"'s post! 👑 You and the original poster have been notified.");
   }
   await Promise.all([loadFeed(),loadNotificationCount()]);
  }catch(error){
   if(button){button.disabled=false;button.textContent="✈️ JEFE IT";}
-  say((error.message||"JEFE IT failed.")+(error.code?" ["+error.code+"]":""));
+  console.error("JEFE IT failed:",error);
+  say("JEFE IT failed: "+(error?.message||String(error)));
  }
 }
 
