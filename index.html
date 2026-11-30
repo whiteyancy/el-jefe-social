@@ -104,7 +104,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 
 /* EL JEFE profile customization */
 .profile-editor-panel{overflow:hidden}.profile-cover-preview{height:150px;border-radius:16px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:14px;margin:-4px -4px 14px;color:#fff;font-weight:900;letter-spacing:3px;text-shadow:0 2px 12px #160b20}.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 18px}.profile-stat{background:rgba(155,84,220,.13);border:1px solid rgba(197,138,255,.2);border-radius:13px;padding:12px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px}.profile-stat strong{font-size:20px}.profile-stat span{font-size:12px;color:#c9b6d9}.profile-activity-item{padding:12px;border-bottom:1px solid rgba(180,145,210,.13)}.profile-activity-item:last-child{border-bottom:0}.profile-cover{width:100%;height:175px;object-fit:cover;border-radius:15px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center}.profile-wallpaper-preview{height:105px;border-radius:12px;margin:8px 0;background:linear-gradient(135deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;text-shadow:0 2px 8px #160b20}.favorite-song{padding:12px;margin:9px 0;border:1px solid rgba(197,138,255,.2);border-radius:12px;background:rgba(20,12,29,.72)}.favorite-song iframe{display:block;width:100%;border:0;border-radius:10px;margin-top:8px}.favorite-song a{color:#d9aaff;overflow-wrap:anywhere}.profile-follow-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.profile-follow-actions button{flex:1}.profile-link{color:#d9aaff;overflow-wrap:anywhere}@media(max-width:480px){.profile-cover-preview{height:120px}.profile-cover{height:130px}}
-</style>
+.profile-wallpaper-preview{cursor:zoom-in;outline-offset:3px}.profile-wallpaper-preview:focus-visible{outline:2px solid #d9aaff}.wallpaper-lightbox{position:fixed;inset:0;z-index:10000;background:rgba(5,2,10,.96);display:flex;align-items:center;justify-content:center;padding:64px 14px 20px}.wallpaper-lightbox img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 12px 48px rgba(0,0,0,.55)}.wallpaper-lightbox-close{position:absolute;top:14px;right:14px;min-width:44px;min-height:44px;border-radius:50%;font-size:24px;background:#542b72;color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer}</style>
 </head>
 <body>
 <header>
@@ -146,7 +146,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <button id="uploadCoverButton" type="button" class="secondary" onclick="uploadCoverPhoto()">Upload cover photo</button>
 <p id="coverUploadStatus" class="small" role="status" aria-live="polite">Your cover photo will appear here after you choose it.</p>
 <p class="small">MySpace-style profile wallpaper</p>
-<div id="myProfileWallpaperPreview" class="profile-wallpaper-preview">Your profile wallpaper</div>
+<div id="myProfileWallpaperPreview" class="profile-wallpaper-preview" role="button" tabindex="0" aria-label="View profile wallpaper full screen" title="Tap to enlarge" onclick="openProfileWallpaper()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProfileWallpaper();}">Your profile wallpaper</div>
 <input id="wallpaperFile" type="file" accept="image/*">
 <button type="button" class="secondary" onclick="uploadProfileWallpaper()">Upload profile wallpaper</button>
 <img id="myAvatar" class="avatar hidden" alt="Your profile picture">
@@ -605,6 +605,28 @@ async function loadProfile(){
  await loadMyProfileActivity();
 }
 
+function openProfileWallpaper(){
+ const preview=document.getElementById("myProfileWallpaperPreview");
+ if(!preview)return;
+ const match=(preview.style.backgroundImage||"").match(/url\(["']?(.*?)["']?\)/);
+ const wallpaperUrl=match?match[1]:"";
+ if(!wallpaperUrl){say("Upload a profile wallpaper first.");return;}
+ const lightbox=document.createElement("div");
+ lightbox.className="wallpaper-lightbox";
+ lightbox.setAttribute("role","dialog");
+ lightbox.setAttribute("aria-modal","true");
+ lightbox.setAttribute("aria-label","Enlarged profile wallpaper");
+ const close=document.createElement("button");
+ close.type="button";close.className="wallpaper-lightbox-close";close.textContent="×";close.setAttribute("aria-label","Close enlarged wallpaper");
+ const image=document.createElement("img");
+ image.src=wallpaperUrl;image.alt="Profile wallpaper enlarged";
+ const dismiss=()=>{lightbox.remove();document.removeEventListener("keydown",onKeyDown);preview.focus();};
+ const onKeyDown=e=>{if(e.key==="Escape")dismiss();};
+ close.addEventListener("click",dismiss);
+ lightbox.addEventListener("click",e=>{if(e.target===lightbox)dismiss();});
+ document.addEventListener("keydown",onKeyDown);
+ lightbox.append(close,image);document.body.append(lightbox);close.focus();
+}
 async function loadJefePoints(){
  if(!currentUser)return;
  const codeEl=document.getElementById("myInviteCode");
