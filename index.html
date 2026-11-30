@@ -103,7 +103,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 
 
 /* EL JEFE profile customization */
-.profile-editor-panel{overflow:hidden}.profile-cover-preview{height:150px;border-radius:16px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:14px;margin:-4px -4px 14px;color:#fff;font-weight:900;letter-spacing:3px;text-shadow:0 2px 12px #160b20}.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 18px}.profile-stat{background:rgba(155,84,220,.13);border:1px solid rgba(197,138,255,.2);border-radius:13px;padding:12px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px}.profile-stat strong{font-size:20px}.profile-stat span{font-size:12px;color:#c9b6d9}.profile-activity-item{padding:12px;border-bottom:1px solid rgba(180,145,210,.13)}.profile-activity-item:last-child{border-bottom:0}.profile-cover{width:100%;height:175px;object-fit:cover;border-radius:15px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center}.profile-follow-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.profile-follow-actions button{flex:1}.profile-link{color:#d9aaff;overflow-wrap:anywhere}@media(max-width:480px){.profile-cover-preview{height:120px}.profile-cover{height:130px}}
+.profile-editor-panel{overflow:hidden}.profile-cover-preview{height:150px;border-radius:16px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:14px;margin:-4px -4px 14px;color:#fff;font-weight:900;letter-spacing:3px;text-shadow:0 2px 12px #160b20}.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 18px}.profile-stat{background:rgba(155,84,220,.13);border:1px solid rgba(197,138,255,.2);border-radius:13px;padding:12px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px}.profile-stat strong{font-size:20px}.profile-stat span{font-size:12px;color:#c9b6d9}.profile-activity-item{padding:12px;border-bottom:1px solid rgba(180,145,210,.13)}.profile-activity-item:last-child{border-bottom:0}.profile-cover{width:100%;height:175px;object-fit:cover;border-radius:15px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center}.profile-wallpaper-preview{height:105px;border-radius:12px;margin:8px 0;background:linear-gradient(135deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;text-shadow:0 2px 8px #160b20}.favorite-song{padding:12px;margin:9px 0;border:1px solid rgba(197,138,255,.2);border-radius:12px;background:rgba(20,12,29,.72)}.favorite-song iframe{display:block;width:100%;border:0;border-radius:10px;margin-top:8px}.favorite-song a{color:#d9aaff;overflow-wrap:anywhere}.profile-follow-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.profile-follow-actions button{flex:1}.profile-link{color:#d9aaff;overflow-wrap:anywhere}@media(max-width:480px){.profile-cover-preview{height:120px}.profile-cover{height:130px}}
 </style>
 </head>
 <body>
@@ -144,6 +144,10 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <p class="small">Cover photo</p>
 <input id="coverFile" type="file" accept="image/*">
 <button type="button" class="secondary" onclick="uploadCoverPhoto()">Upload cover photo</button>
+<p class="small">MySpace-style profile wallpaper</p>
+<div id="myProfileWallpaperPreview" class="profile-wallpaper-preview">Your profile wallpaper</div>
+<input id="wallpaperFile" type="file" accept="image/*">
+<button type="button" class="secondary" onclick="uploadProfileWallpaper()">Upload profile wallpaper</button>
 <img id="myAvatar" class="avatar hidden" alt="Your profile picture">
 <p class="small">Profile picture</p>
 <input id="avatarFile" type="file" accept="image/*">
@@ -157,6 +161,14 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <label class="small" for="profileBio">Bio</label><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea>
 <button id="saveProfileButton" type="button" onclick="saveProfile()">Save profile customization</button>
 <div id="profileSaveStatus" class="profile-save-status" role="status" aria-live="polite"></div>
+<hr>
+<h3>🎵 Favorite songs</h3>
+<p class="small">Add up to five songs to your profile. Spotify, YouTube, and SoundCloud links can show an embedded player when supported.</p>
+<label class="small" for="favoriteSongTitle">Song title</label><input id="favoriteSongTitle" maxlength="100" placeholder="Song title">
+<label class="small" for="favoriteSongArtist">Artist</label><input id="favoriteSongArtist" maxlength="100" placeholder="Artist name">
+<label class="small" for="favoriteSongUrl">Song link</label><input id="favoriteSongUrl" type="url" maxlength="500" placeholder="https://...">
+<button type="button" class="secondary" onclick="addFavoriteSong()">＋ Add favorite song</button>
+<div id="myFavoriteSongs" aria-live="polite"></div>
 </div>
 <div class="panel"><h3>📌 Recent profile activity</h3><p class="small">Your latest posts and community activity.</p><div id="myProfileActivity">Loading activity…</div></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="shortsPage" onclick="showPage('shortsPage',this)">🎬<br>Shorts</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button><button data-page="jefeAIPage" onclick="showPage('jefeAIPage',this)">🤖<br>JEFE AI</button></nav>
@@ -461,7 +473,7 @@ async function openPublicProfile(userId){
  if(!currentUser||userId===currentUser.id)return;
  const {error:viewError}=await db.rpc("record_profile_view",{p_profile_id:userId});
  if(viewError){say("Profile opened, but visit tracking needs attention: "+viewError.message);}
- const {data:p,error}=await db.from("profiles").select("id,username,display_name,bio,avatar_url,cover_photo_url,headline,pronouns,location,website").eq("id",userId).maybeSingle();
+ const {data:p,error}=await db.from("profiles").select("id,username,display_name,bio,avatar_url,cover_photo_url,profile_wallpaper_url,favorite_songs,headline,pronouns,location,website").eq("id",userId).maybeSingle();
  if(error||!p){say("Couldn't open that profile.");return;}
  let modal=document.getElementById("publicProfileModal");
  if(!modal){
@@ -472,6 +484,7 @@ async function openPublicProfile(userId){
  modal.replaceChildren();
  const close=document.createElement("button");close.className="secondary";close.textContent="← Close profile";close.onclick=()=>modal.remove();modal.append(close);
  const panel=document.createElement("div");panel.className="panel";panel.style.maxWidth="680px";panel.style.margin="20px auto";
+ if(p.profile_wallpaper_url){panel.style.backgroundImage="linear-gradient(rgba(17,9,25,.82),rgba(17,9,25,.9)),url("+JSON.stringify(p.profile_wallpaper_url)+")";panel.style.backgroundSize="cover";panel.style.backgroundPosition="center";}
  const cover=document.createElement("div");cover.className="profile-cover";if(p.cover_photo_url)cover.style.backgroundImage="url("+JSON.stringify(p.cover_photo_url)+")";panel.append(cover);
  if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";panel.append(img);}
  const heading=document.createElement("h2");heading.textContent=p.display_name||p.username||"EL JEFE member";
@@ -481,6 +494,8 @@ async function openPublicProfile(userId){
  const meta=document.createElement("p");meta.className="small";meta.textContent=[p.pronouns,p.location].filter(Boolean).join(" · ");
  panel.append(heading,handle,headline,bio,meta);
  if(p.website){const website=document.createElement("a");website.className="profile-link";website.href=p.website;website.target="_blank";website.rel="noopener noreferrer";website.textContent=p.website;panel.append(website);}
+ const songsTitle=document.createElement("h3");songsTitle.textContent="🎵 Favorite songs";panel.append(songsTitle);
+ const publicSongs=document.createElement("div");renderFavoriteSongs(publicSongs,p.favorite_songs,false);panel.append(publicSongs);
  const [followers,following,postsCount,followingMe]=await Promise.all([
   db.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",userId),
   db.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",userId),
@@ -582,6 +597,9 @@ async function loadProfile(){
  if(p.avatar_url){avatar.src=p.avatar_url;avatar.classList.remove("hidden");}else{avatar.classList.add("hidden");}
  const cover=document.getElementById("myProfileCover");
  if(cover)cover.style.backgroundImage=p.cover_photo_url?"url("+JSON.stringify(p.cover_photo_url)+")":"";
+ const wallpaperPreview=document.getElementById("myProfileWallpaperPreview");
+ if(wallpaperPreview)wallpaperPreview.style.backgroundImage=p.profile_wallpaper_url?"linear-gradient(rgba(18,9,28,.25),rgba(18,9,28,.25)),url("+JSON.stringify(p.profile_wallpaper_url)+")":"";
+ renderFavoriteSongs(document.getElementById("myFavoriteSongs"),p.favorite_songs,true);
  await loadMyProfileStats();
  await loadMyProfileActivity();
 }
@@ -798,6 +816,87 @@ async function uploadCoverPhoto(){
  const {error:updateError}=await db.from("profiles").update({cover_photo_url:data.publicUrl}).eq("id",currentUser.id);
  if(updateError){say("Cover uploaded but profile update failed: "+updateError.message);return;}
  say("Cover photo updated! 👑");await loadProfile();
+}
+
+async function uploadProfileWallpaper(){
+ const file=document.getElementById("wallpaperFile").files[0];
+ if(!file){say("Choose a wallpaper image first.");return;}
+ if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
+ if(file.size>8*1024*1024){say("Profile wallpapers must be under 8 MB.");return;}
+ const path=currentUser.id+"/wallpaper-"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ say("Uploading your profile wallpaper…");
+ const {error}=await db.storage.from("avatars").upload(path,file);
+ if(error){say("Wallpaper upload failed: "+error.message);return;}
+ const {data}=db.storage.from("avatars").getPublicUrl(path);
+ const {error:updateError}=await db.from("profiles").update({profile_wallpaper_url:data.publicUrl}).eq("id",currentUser.id);
+ if(updateError){say("Wallpaper uploaded but profile update failed: "+updateError.message);return;}
+ say("Profile wallpaper updated! 💜");await loadProfile();
+}
+function favoriteSongEmbed(url){
+ let parsed;try{parsed=new URL(url);}catch{return null;}
+ if(parsed.protocol!=="https:")return null;
+ const host=parsed.hostname.toLowerCase().replace(/^www\./,"");
+ if(host==="open.spotify.com"){
+  const match=parsed.pathname.match(/^\/(track|album|playlist|episode)\/([A-Za-z0-9]+)(?:\/|$)/);
+  return match?"https://open.spotify.com/embed/"+match[1]+"/"+match[2]:null;
+ }
+ if(host==="youtube.com"||host==="m.youtube.com"||host==="music.youtube.com"||host==="youtu.be"){
+  const id=host==="youtu.be"?parsed.pathname.slice(1):parsed.searchParams.get("v");
+  return id&&/^[A-Za-z0-9_-]{6,20}$/.test(id)?"https://www.youtube-nocookie.com/embed/"+id:null;
+ }
+ if(host==="soundcloud.com")return "https://w.soundcloud.com/player/?url="+encodeURIComponent(parsed.href)+"&auto_play=false&visual=true";
+ return null;
+}
+function renderFavoriteSongs(container,songs,editable=false){
+ if(!container)return;
+ container.replaceChildren();
+ const safeSongs=Array.isArray(songs)?songs.slice(0,5):[];
+ if(!safeSongs.length){const empty=document.createElement("p");empty.className="small";empty.textContent="No favorite songs added yet.";container.append(empty);return;}
+ safeSongs.forEach((song,index)=>{
+  const card=document.createElement("div");card.className="favorite-song";
+  const title=document.createElement("strong");title.textContent=song.title||"Favorite song";
+  const artist=document.createElement("div");artist.className="small";artist.textContent=song.artist||"";
+  card.append(title,artist);
+  const embed=favoriteSongEmbed(song.url||"");
+  if(embed){
+   const frame=document.createElement("iframe");frame.src=embed;frame.title="Player for "+(song.title||"favorite song");frame.loading="lazy";frame.allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";frame.referrerPolicy="strict-origin-when-cross-origin";frame.height=embed.includes("soundcloud")?"166":"152";frame.allowFullscreen=true;card.append(frame);
+  }else if(song.url){
+   const link=document.createElement("a");link.href=song.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open song ↗";card.append(link);
+  }
+  if(editable){const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Remove";remove.onclick=()=>removeFavoriteSong(index);card.append(remove);}
+  container.append(card);
+ });
+}
+async function addFavoriteSong(){
+ const title=document.getElementById("favoriteSongTitle").value.trim();
+ const artist=document.getElementById("favoriteSongArtist").value.trim();
+ const url=document.getElementById("favoriteSongUrl").value.trim();
+ if(!title||!artist||!url){say("Enter the song title, artist, and link.");return;}
+ let parsed;try{parsed=new URL(url);}catch{say("Enter a valid song URL.");return;}
+ if(parsed.protocol!=="https:"){say("Song links must use https.");return;}
+ const {data:profile,error}=await db.from("profiles").select("favorite_songs").eq("id",currentUser.id).maybeSingle();
+ if(error){say("Couldn't load your favorite songs: "+error.message);return;}
+ const songs=Array.isArray(profile?.favorite_songs)?profile.favorite_songs:[];
+ if(songs.length>=5){say("You can add up to five favorite songs.");return;}
+ songs.push({title:title.slice(0,100),artist:artist.slice(0,100),url:parsed.href});
+ const {error:updateError}=await db.from("profiles").update({favorite_songs:songs}).eq("id",currentUser.id);
+ if(updateError){say("Couldn't save favorite song: "+updateError.message);return;}
+ document.getElementById("favoriteSongTitle").value="";
+ document.getElementById("favoriteSongArtist").value="";
+ document.getElementById("favoriteSongUrl").value="";
+ renderFavoriteSongs(document.getElementById("myFavoriteSongs"),songs,true);
+ say("Favorite song added to your profile! 🎵");
+}
+async function removeFavoriteSong(index){
+ const {data:profile,error}=await db.from("profiles").select("favorite_songs").eq("id",currentUser.id).maybeSingle();
+ if(error){say("Couldn't load your favorite songs: "+error.message);return;}
+ const songs=Array.isArray(profile?.favorite_songs)?profile.favorite_songs:[];
+ if(index<0||index>=songs.length)return;
+ songs.splice(index,1);
+ const {error:updateError}=await db.from("profiles").update({favorite_songs:songs}).eq("id",currentUser.id);
+ if(updateError){say("Couldn't remove favorite song: "+updateError.message);return;}
+ renderFavoriteSongs(document.getElementById("myFavoriteSongs"),songs,true);
+ say("Favorite song removed.");
 }
 
 async function loadMyProfileStats(){
