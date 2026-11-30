@@ -314,7 +314,7 @@ async function loadNotifications(){
   const content=document.createElement("div");content.style.flex="1";content.style.minWidth="0";
   const profile=names[String(n.actor_id)]||{name:"EL JEFE member",avatar:""};
   const titleLine=document.createElement("div");titleLine.style.display="flex";titleLine.style.alignItems="center";titleLine.style.gap="8px";
-  const avatar=document.createElement("img");avatar.className="notification-avatar";avatar.alt="";avatar.width=34;avatar.height=34;avatar.style.width="34px";avatar.style.height="34px";avatar.style.minWidth="34px";avatar.style.borderRadius="50%";avatar.style.objectFit="cover";
+  const avatar=prepareJefeLazyMedia(document.createElement("img"));avatar.className="notification-avatar";avatar.alt="";avatar.width=34;avatar.height=34;avatar.style.width="34px";avatar.style.height="34px";avatar.style.minWidth="34px";avatar.style.borderRadius="50%";avatar.style.objectFit="cover";
   if(profile.avatar){avatar.src=profile.avatar;avatar.onerror=()=>{avatar.hidden=true;};}else{avatar.hidden=true;}
   const heading=document.createElement("div");heading.style.fontWeight="700";heading.textContent=profile.name+" · "+label;titleLine.append(avatar,heading);
   const body=document.createElement("div");body.className="small";body.textContent=n.body||"You have a new notification.";
@@ -1334,9 +1334,9 @@ async function loadStories(){
   const {data:mediaUrl,error:mediaError}=await db.storage.from("stories").createSignedUrl(story.media_path,3600);
   if(mediaError){const msg=document.createElement("p");msg.className="small";msg.textContent="Story media unavailable.";card.append(msg);box.append(card);continue;}
   if(story.media_type==="video"){
-   const video=document.createElement("video");video.src=mediaUrl.signedUrl;video.controls=true;video.playsInline=true;video.className="post-media";card.append(video);
+   const video=prepareJefeLazyMedia(document.createElement("video"));video.src=mediaUrl.signedUrl;video.controls=true;video.playsInline=true;video.className="post-media";card.append(video);
   }else{
-   const img=document.createElement("img");img.src=mediaUrl.signedUrl;img.className="post-media";img.alt="Story";card.append(img);
+   const img=prepareJefeLazyMedia(document.createElement("img"));img.src=mediaUrl.signedUrl;img.className="post-media";img.alt="Story";card.append(img);
   }
   if(story.caption){const caption=document.createElement("p");caption.className="post-content";caption.textContent=story.caption;card.append(caption);}
   if(story.music_path){
@@ -1793,7 +1793,7 @@ async function showComments(postId,card){
  const renderComment=(comment,depth=0)=>{
   const item=document.createElement("div");item.className="comment"+(depth?" comment-reply":"");
   const profile=names[comment.user_id]||{name:"EL JEFE member",avatar:""};
-  const avatar=document.createElement("img");avatar.className="comment-avatar";avatar.alt="";avatar.src=profile.avatar||"";
+  const avatar=prepareJefeLazyMedia(document.createElement("img"));avatar.className="comment-avatar";avatar.alt="";avatar.src=profile.avatar||"";
   const main=document.createElement("div");main.className="comment-main";
   const bubble=document.createElement("div");bubble.className="comment-bubble";
   const author=document.createElement("strong");author.className="comment-author";author.textContent=profile.name;
