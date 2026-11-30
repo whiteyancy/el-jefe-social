@@ -98,6 +98,9 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 @media(hover:none){.post:hover{transform:none}}
 @media(max-width:480px){.post{padding:14px;border-radius:16px}.reaction-button{min-width:48px;padding:8px 9px}.post-actions button{flex:1}.comment-reply{margin-left:22px}}
 
+
+/* EL JEFE profile customization */
+.profile-editor-panel{overflow:hidden}.profile-cover-preview{height:150px;border-radius:16px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:14px;margin:-4px -4px 14px;color:#fff;font-weight:900;letter-spacing:3px;text-shadow:0 2px 12px #160b20}.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 18px}.profile-stat{background:rgba(155,84,220,.13);border:1px solid rgba(197,138,255,.2);border-radius:13px;padding:12px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px}.profile-stat strong{font-size:20px}.profile-stat span{font-size:12px;color:#c9b6d9}.profile-activity-item{padding:12px;border-bottom:1px solid rgba(180,145,210,.13)}.profile-activity-item:last-child{border-bottom:0}.profile-cover{width:100%;height:175px;object-fit:cover;border-radius:15px;background:linear-gradient(120deg,#29143f,#6f3b91 55%,#bd83e8)}.profile-follow-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.profile-follow-actions button{flex:1}.profile-link{color:#d9aaff;overflow-wrap:anywhere}@media(max-width:480px){.profile-cover-preview{height:120px}.profile-cover{height:130px}}
 </style>
 </head>
 <body>
@@ -126,7 +129,31 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 <div class="panel"><h3>🏅 BADGES & ACHIEVEMENTS</h3><p class="small">Earn permanent badges as you build your EL JEFE reputation.</p><div id="jefeBadges" class="member">Loading achievements…</div></div>
 <div class="panel"><h3>🎯 CHALLENGES</h3><p class="small">Complete goals to earn JEFE Points. Progress refreshes daily and weekly.</p><div id="jefeChallenges" class="member">Loading challenges…</div></div>
 <div class="panel"><h3>🔥 DAILY STREAK</h3><div id="jefeStreak" class="member">Loading your streak…</div></div>
-<div class="panel"><h3>👀 WHO'S CHECKING YOUR CONTENT</h3><p class="small">See who viewed your posts. A view counts when a post is actually on screen.</p><div id="postViewActivity">Loading content activity...</div></div><div class="panel"><h3>🕵️ WHO'S SNOOPING ON YOU</h3><p class="small">See who visits your profile and how often.</p><div id="profileViewActivity">Loading profile visitors...</div></div><div class="panel"><h3>✈️ WHO JEFE'D YOUR CONTENT</h3><div id="repostActivity">Loading JEFE IT activity...</div></div><div class="panel" id="jefeInvitePanel"><h3>👑 JEFE INVITES</h3><p>Bring your people to EL JEFE. Earn <strong>100 JEFE Points</strong> for every verified new member who joins with your link.</p><p class="small">Your invite code</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="myInviteCode">Loading...</strong><button type="button" class="secondary" onclick="copyJefeInvite()">Copy invite link</button></div><p>Successful invites: <strong id="myReferralCount">0</strong></p><p>Points earned from invites: <strong id="myReferralPoints">0</strong></p><p class="small" id="inviteShareStatus">Invite friends who haven't joined EL JEFE yet.</p></div><div class="panel"><img id="myAvatar" class="avatar hidden" alt="Your profile picture"><p class="small">Choose a profile picture</p><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload profile picture</button><input id="profileName" maxlength="60" placeholder="Display name"><input id="profileUsername" maxlength="24" placeholder="Username"><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea><button onclick="saveProfile()">Save profile</button></div></div>
+<div class="panel"><h3>👀 WHO'S CHECKING YOUR CONTENT</h3><p class="small">See who viewed your posts. A view counts when a post is actually on screen.</p><div id="postViewActivity">Loading content activity...</div></div><div class="panel"><h3>🕵️ WHO'S SNOOPING ON YOU</h3><p class="small">See who visits your profile and how often.</p><div id="profileViewActivity">Loading profile visitors...</div></div><div class="panel"><h3>✈️ WHO JEFE'D YOUR CONTENT</h3><div id="repostActivity">Loading JEFE IT activity...</div></div><div class="panel" id="jefeInvitePanel"><h3>👑 JEFE INVITES</h3><p>Bring your people to EL JEFE. Earn <strong>100 JEFE Points</strong> for every verified new member who joins with your link.</p><p class="small">Your invite code</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong id="myInviteCode">Loading...</strong><button type="button" class="secondary" onclick="copyJefeInvite()">Copy invite link</button></div><p>Successful invites: <strong id="myReferralCount">0</strong></p><p>Points earned from invites: <strong id="myReferralPoints">0</strong></p><p class="small" id="inviteShareStatus">Invite friends who haven't joined EL JEFE yet.</p></div><div class="panel profile-editor-panel">
+<h3>👑 Your public profile</h3>
+<div class="profile-cover-preview" id="myProfileCover"><span>EL JEFE</span></div>
+<div class="profile-stats" id="myProfileStats">
+<button type="button" class="profile-stat" onclick="showFollowList(currentUser.id,'followers')"><strong id="myFollowerCount">0</strong><span>Followers</span></button>
+<button type="button" class="profile-stat" onclick="showFollowList(currentUser.id,'following')"><strong id="myFollowingCount">0</strong><span>Following</span></button>
+<div class="profile-stat"><strong id="myPostCount">0</strong><span>Posts</span></div>
+</div>
+<p class="small">Cover photo</p>
+<input id="coverFile" type="file" accept="image/*">
+<button type="button" class="secondary" onclick="uploadCoverPhoto()">Upload cover photo</button>
+<img id="myAvatar" class="avatar hidden" alt="Your profile picture">
+<p class="small">Profile picture</p>
+<input id="avatarFile" type="file" accept="image/*">
+<button type="button" class="secondary" onclick="uploadAvatar()">Upload profile picture</button>
+<label class="small" for="profileName">Display name</label><input id="profileName" maxlength="60" placeholder="Display name">
+<label class="small" for="profileUsername">Username</label><input id="profileUsername" maxlength="24" placeholder="Username">
+<label class="small" for="profileHeadline">Headline</label><input id="profileHeadline" maxlength="100" placeholder="A short line about you">
+<label class="small" for="profilePronouns">Pronouns</label><input id="profilePronouns" maxlength="32" placeholder="Optional">
+<label class="small" for="profileLocation">Location</label><input id="profileLocation" maxlength="80" placeholder="City or region">
+<label class="small" for="profileWebsite">Website</label><input id="profileWebsite" maxlength="200" placeholder="https://your-site.com">
+<label class="small" for="profileBio">Bio</label><textarea id="profileBio" maxlength="250" placeholder="Tell the community about yourself..."></textarea>
+<button onclick="saveProfile()">Save profile customization</button>
+</div>
+<div class="panel"><h3>📌 Recent profile activity</h3><p class="small">Your latest posts and community activity.</p><div id="myProfileActivity">Loading activity…</div></div></div>
 <nav id="bottomNav" class="bottom-nav" aria-label="Main navigation"><button class="active" data-page="homePage" onclick="showPage('homePage',this)">🏠<br>Home</button><button data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notifications"><span style="position:relative;display:inline-block">J<span id="notificationBadge" hidden style="position:absolute;top:-8px;right:-12px;min-width:18px;height:18px;padding:1px 5px;border-radius:999px;background:#ff3b6b;color:white;font-size:11px;line-height:16px">0</span></span></button><button data-page="createPage" onclick="showPage('createPage',this)">＋<br>Create</button><button data-page="messagesPage" onclick="showPage('messagesPage',this)">💬<br>Messages</button><button data-page="profilePage" onclick="showPage('profilePage',this)">👤<br>Profile</button><button data-page="jefeAIPage" onclick="showPage('jefeAIPage',this)">🤖<br>JEFE AI</button></nav>
 </section>
 <div id="jefeCallOverlay" class="call-overlay" role="dialog" aria-modal="true" aria-label="EL JEFE call"><div class="call-card"><h2 id="jefeCallTitle">EL JEFE Call</h2><p id="jefeCallStatus" class="small">Connecting…</p><video id="jefeRemoteVideo" class="call-video" autoplay playsinline></video><video id="jefeLocalVideo" class="call-video" autoplay playsinline muted style="max-height:20vh;margin-top:8px"></video><div class="call-controls"><button id="jefeMuteBtn" type="button" class="secondary" onclick="toggleJefeMute()">Mute</button><button id="jefeCameraBtn" type="button" class="secondary" onclick="toggleJefeCamera()">Camera off</button><button type="button" onclick="endJefeCall()" style="background:#b52d54">Hang up</button></div><div id="jefeIncomingActions" class="call-controls hidden"><button type="button" onclick="acceptJefeCall()">Accept</button><button type="button" class="secondary" onclick="declineJefeCall()">Decline</button></div></div></div></main>
@@ -429,7 +456,7 @@ async function openPublicProfile(userId){
  if(!currentUser||userId===currentUser.id)return;
  const {error:viewError}=await db.rpc("record_profile_view",{p_profile_id:userId});
  if(viewError){say("Profile opened, but visit tracking needs attention: "+viewError.message);}
- const {data:p,error}=await db.from("profiles").select("id,username,display_name,bio,avatar_url").eq("id",userId).maybeSingle();
+ const {data:p,error}=await db.from("profiles").select("id,username,display_name,bio,avatar_url,cover_photo_url,headline,pronouns,location,website").eq("id",userId).maybeSingle();
  if(error||!p){say("Couldn't open that profile.");return;}
  let modal=document.getElementById("publicProfileModal");
  if(!modal){
@@ -439,13 +466,35 @@ async function openPublicProfile(userId){
  }
  modal.replaceChildren();
  const close=document.createElement("button");close.className="secondary";close.textContent="← Close profile";close.onclick=()=>modal.remove();modal.append(close);
- const panel=document.createElement("div");panel.className="panel";panel.style.maxWidth="600px";panel.style.margin="20px auto";
+ const panel=document.createElement("div");panel.className="panel";panel.style.maxWidth="680px";panel.style.margin="20px auto";
+ const cover=document.createElement("div");cover.className="profile-cover";if(p.cover_photo_url)cover.style.backgroundImage="url("+JSON.stringify(p.cover_photo_url)+")";panel.append(cover);
  if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";panel.append(img);}
  const heading=document.createElement("h2");heading.textContent=p.display_name||p.username||"EL JEFE member";
  const handle=document.createElement("p");handle.className="small";handle.textContent=p.username?"@"+p.username:"";
+ const headline=document.createElement("p");headline.className="profile-bio";headline.textContent=p.headline||"";
  const bio=document.createElement("p");bio.className="profile-bio";bio.textContent=p.bio||"";
- panel.append(heading,handle,bio);
- const postsTitle=document.createElement("h3");postsTitle.textContent="Their posts";panel.append(postsTitle);
+ const meta=document.createElement("p");meta.className="small";meta.textContent=[p.pronouns,p.location].filter(Boolean).join(" · ");
+ panel.append(heading,handle,headline,bio,meta);
+ if(p.website){const website=document.createElement("a");website.className="profile-link";website.href=p.website;website.target="_blank";website.rel="noopener noreferrer";website.textContent=p.website;panel.append(website);}
+ const [followers,following,postsCount,followingMe]=await Promise.all([
+  db.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",userId),
+  db.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",userId),
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",userId),
+  db.from("follows").select("follower_id").eq("follower_id",currentUser.id).eq("following_id",userId).maybeSingle()
+ ]);
+ const stats=document.createElement("div");stats.className="profile-stats";
+ [["Followers",followers.count||0,"followers"],["Following",following.count||0,"following"],["Posts",postsCount.count||0,null]].forEach(([label,count,kind])=>{
+  const button=document.createElement("button");button.className="profile-stat";button.type="button";
+  const strong=document.createElement("strong");strong.textContent=count;
+  const small=document.createElement("span");small.textContent=label;button.append(strong,small);
+  if(kind)button.onclick=()=>showFollowList(userId,kind);stats.append(button);
+ });
+ panel.append(stats);
+ const followActions=document.createElement("div");followActions.className="profile-follow-actions";
+ const followButton=document.createElement("button");const isFollowing=!!followingMe.data;followButton.textContent=isFollowing?"Following · Unfollow":"＋ Follow";
+ followButton.onclick=async()=>{followButton.disabled=true;await toggleFollow(userId,isFollowing);modal.remove();await openPublicProfile(userId);};
+ followActions.append(followButton);panel.append(followActions);
+ const postsTitle=document.createElement("h3");postsTitle.textContent="Recent activity · Their posts";panel.append(postsTitle);
  const {data:posts,error:postsError}=await db.from("posts").select("id,content,image_url,media_type,created_at").eq("user_id",userId).is("shared_post_id",null).order("created_at",{ascending:false}).limit(20);
  if(postsError){const msg=document.createElement("p");msg.className="small";msg.textContent="Couldn't load posts.";panel.append(msg);}
  else if(!posts?.length){const msg=document.createElement("p");msg.className="small";msg.textContent="No posts yet.";panel.append(msg);}
@@ -512,21 +561,24 @@ async function loadJefeActivity(){
 
 async function loadProfile(){
  const {data,error}=await db.from("profiles")
- .select("id,username,display_name,bio,avatar_url")
+ .select("id,username,display_name,bio,avatar_url,cover_photo_url,headline,pronouns,location,website")
  .eq("id",currentUser.id).maybeSingle();
  if(error){say("Profile loading issue: "+error.message);return;}
  const p=data||{};
- loadJefePoints();
- loadJefeActivity();
- loadJefeAchievements();
- loadJefeChallenges();
- recordJefeActivity();
+ loadJefePoints();loadJefeActivity();loadJefeAchievements();loadJefeChallenges();recordJefeActivity();
  document.getElementById("profileName").value=p.display_name||currentUser.user_metadata?.display_name||"";
  document.getElementById("profileUsername").value=p.username||"";
  document.getElementById("profileBio").value=p.bio||"";
+ document.getElementById("profileHeadline").value=p.headline||"";
+ document.getElementById("profilePronouns").value=p.pronouns||"";
+ document.getElementById("profileLocation").value=p.location||"";
+ document.getElementById("profileWebsite").value=p.website||"";
  const avatar=document.getElementById("myAvatar");
- if(p.avatar_url){avatar.src=p.avatar_url;avatar.classList.remove("hidden");}
- else{avatar.classList.add("hidden");}
+ if(p.avatar_url){avatar.src=p.avatar_url;avatar.classList.remove("hidden");}else{avatar.classList.add("hidden");}
+ const cover=document.getElementById("myProfileCover");
+ if(cover)cover.style.backgroundImage=p.cover_photo_url?"url("+JSON.stringify(p.cover_photo_url)+")":"";
+ await loadMyProfileStats();
+ await loadMyProfileActivity();
 }
 
 async function loadJefePoints(){
@@ -680,13 +732,17 @@ async function saveProfile(){
  const displayName=document.getElementById("profileName").value.trim();
  const username=document.getElementById("profileUsername").value.trim().toLowerCase();
  const bio=document.getElementById("profileBio").value.trim();
+ const headline=document.getElementById("profileHeadline").value.trim();
+ const pronouns=document.getElementById("profilePronouns").value.trim();
+ const location=document.getElementById("profileLocation").value.trim();
+ let website=document.getElementById("profileWebsite").value.trim();
  if(!displayName||!username){say("Display name and username are required.");return;}
  if(!/^[a-z0-9_]{3,24}$/.test(username)){say("Username must be 3–24 characters: letters, numbers, or underscores.");return;}
- const {error}=await db.from("profiles").update({display_name:displayName,username,bio}).eq("id",currentUser.id);
+ if(website&&!/^https?:\/\//i.test(website))website="https://"+website;
+ if(website){try{new URL(website);}catch{say("Enter a valid website URL.");return;}}
+ const {error}=await db.from("profiles").update({display_name:displayName,username,bio,headline,pronouns,location,website}).eq("id",currentUser.id);
  if(error){say(error.code==="23505"?"That username is already taken. Try another.":error.message);return;}
- say("Your profile has been saved! 👑");
- loadFeed();
- loadMembers();
+ say("Your profile customization has been saved! 👑");await loadProfile();loadFeed();loadMembers();
 }
 
 async function uploadAvatar(){
@@ -705,6 +761,71 @@ async function uploadAvatar(){
  loadProfile();
  loadFeed();
 }
+
+async function uploadCoverPhoto(){
+ const file=document.getElementById("coverFile").files[0];
+ if(!file){say("Choose a cover photo first.");return;}
+ if(!file.type.startsWith("image/")){say("Please choose an image.");return;}
+ if(file.size>8*1024*1024){say("Cover photos must be under 8 MB.");return;}
+ const path=currentUser.id+"/cover-"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ say("Uploading your cover photo…");
+ const {error}=await db.storage.from("avatars").upload(path,file);
+ if(error){say("Cover upload failed: "+error.message);return;}
+ const {data}=db.storage.from("avatars").getPublicUrl(path);
+ const {error:updateError}=await db.from("profiles").update({cover_photo_url:data.publicUrl}).eq("id",currentUser.id);
+ if(updateError){say("Cover uploaded but profile update failed: "+updateError.message);return;}
+ say("Cover photo updated! 👑");await loadProfile();
+}
+
+async function loadMyProfileStats(){
+ const [followers,following,posts]=await Promise.all([
+  db.from("follows").select("follower_id",{count:"exact",head:true}).eq("following_id",currentUser.id),
+  db.from("follows").select("following_id",{count:"exact",head:true}).eq("follower_id",currentUser.id),
+  db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id)
+ ]);
+ document.getElementById("myFollowerCount").textContent=followers.count??"—";
+ document.getElementById("myFollowingCount").textContent=following.count??"—";
+ document.getElementById("myPostCount").textContent=posts.count??"—";
+}
+async function loadMyProfileActivity(){
+ const box=document.getElementById("myProfileActivity");
+ const {data,error}=await db.from("posts").select("id,content,created_at,shared_post_id,image_url").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(8);
+ if(error){box.textContent="Couldn't load recent activity: "+error.message;return;}
+ box.replaceChildren();
+ if(!data?.length){box.textContent="Your posts and JEFE IT activity will appear here.";return;}
+ data.forEach(post=>{
+  const row=document.createElement("div");row.className="profile-activity-item";
+  const title=document.createElement("strong");title.textContent=post.shared_post_id?"✈️ You JEFE'd a post":"📝 You published a post";
+  const body=document.createElement("div");body.className="small";body.textContent=(post.content||"Media post").slice(0,150);
+  const date=document.createElement("div");date.className="small";date.textContent=new Date(post.created_at).toLocaleString();
+  row.append(title,body,date);box.append(row);
+ });
+}
+async function showFollowList(userId,kind){
+ const isFollowers=kind==="followers";
+ const query=isFollowers?db.from("follows").select("follower_id").eq("following_id",userId):db.from("follows").select("following_id").eq("follower_id",userId);
+ const {data,error}=await query;
+ if(error){say("Couldn't load "+kind+": "+error.message);return;}
+ const ids=(data||[]).map(x=>isFollowers?x.follower_id:x.following_id);
+ const modal=document.createElement("div");modal.className="profile-list-modal";
+ modal.style.cssText="position:fixed;inset:0;z-index:120;background:rgba(8,4,14,.96);overflow:auto;padding:24px 16px";
+ const panel=document.createElement("div");panel.className="panel";panel.style.maxWidth="520px";panel.style.margin="20px auto";
+ const close=document.createElement("button");close.className="secondary";close.textContent="← Close";close.onclick=()=>modal.remove();
+ const title=document.createElement("h2");title.textContent=isFollowers?"Followers":"Following";panel.append(close,title);
+ if(!ids.length){const empty=document.createElement("p");empty.className="small";empty.textContent="No "+kind+" yet.";panel.append(empty);}
+ else{
+  const {data:people,error:peopleError}=await db.from("profiles").select("id,username,display_name,avatar_url").in("id",ids);
+  if(peopleError){say("Couldn't load member names: "+peopleError.message);return;}
+  (people||[]).forEach(person=>{
+   const row=document.createElement("div");row.className="member";row.style.cursor="pointer";
+   const name=document.createElement("strong");name.textContent=(person.display_name||person.username||"Member")+(person.username?" @"+person.username:"");
+   if(person.avatar_url){const img=document.createElement("img");img.src=person.avatar_url;img.className="avatar";img.alt="";row.append(img);}
+   row.append(name);row.onclick=()=>{modal.remove();openPublicProfile(person.id);};panel.append(row);
+  });
+ }
+ modal.append(panel);document.body.append(modal);
+}
+
 
 
 const MEDIA_FILTERS = {
