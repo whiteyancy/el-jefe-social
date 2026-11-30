@@ -269,7 +269,7 @@ function jefeNotificationTime(value){
 function jefeNotificationKind(type){
  const kinds={
   like:["❤️","Like"],comment:["💬","Comment"],follow:["👤","New follower"],follow_sent:["➕","Following"],circle_added:["💜","My Circle"],circle_included:["💜","Added to a Circle"],
-  message:["✉️","Message"],mention:["📣","Mention"],repost:["✈️","JEFE IT"],
+  message:["✉️","Message"],mention:["📣","Mention"],repost:["✈️","JEFE IT"],repost_sent:["✈️","JEFE IT sent"],
   reply:["↩️","Reply"],tag:["🏷️","Tag"]
  };
  return kinds[type]||["🔔","Activity"];
@@ -1553,31 +1553,56 @@ async function editPost(post,contentElement,editButton){
 
 async function jefeIt(post,button){
  if(!currentUser||!post)return;
- if(post.user_id===currentUser.id){say("That is your own post. 💜");return;}
  const originalId=post.shared_post_id||post.id;
- button.disabled=true;button.textContent="Sharing…";
- const {data:existing,error:checkError}=await db.from("posts").select("id").eq("user_id",currentUser.id).eq("shared_post_id",originalId).maybeSingle();
- if(checkError){say("Could not check your shares: "+checkError.message+(checkError.code?" ["+checkError.code+"]":""));button.disabled=false;button.textContent="✈️ JEFE IT";return;}
- if(existing){say("You already JEFE'd this post. 👑");button.textContent="✓ JEFE'd";return;}
- const {error}=await db.from("posts").insert({
-  user_id:currentUser.id,
-  content:post.content||"✈️ JEFE'd this post",
-  image_url:post.image_url||null,
-  media_type:post.media_type||null,
-  media_filter:post.media_filter||null,
-  location:post.location||null,
-  shared_post_id:originalId
- });
- if(error){
-  say("Could not JEFE IT: "+error.message+(error.code?" ["+error.code+"]":""));
-  button.disabled=false;button.textContent="✈️ JEFE IT";return;
+ if(!originalId){say("This post couldn't be identified. Refresh and try again.");return;}
+ if(post.user_id===currentUser.id){say("That is your own post. 💜");return;}
+ if(button){button.disabled=true;button.textContent="JEFEing…";}
+ try{
+  const {data:existing,error:checkError}=await db.from("posts").select("id").eq("user_id",currentUser.id).eq("shared_post_id",originalId).maybeSingle();
+  if(checkError)throw new Error("Could not check your shares: "+checkError.message);
+  if(existing){
+   if(button){button.textContent="✓ JEFE'd";button.disabled=false;}
+   say("You already JEFE'd this post. 👑");
+   return;
+  }
+  const {error:shareError}=await db.from("posts").insert({
+   user_id:currentUser.id,
+   content:post.content||"✈️ JEFE'd this post",
+   image_url:post.image_url||null,
+   media_type:post.media_type||null,
+   media_filter:post.media_filter||null,
+   location:post.location||null,
+   shared_post_id:originalId
+  });
+  if(shareError)throw new Error("Could not JEFE IT: "+shareError.message);
+  const notices=await Promise.all([
+   db.from("notifications").insert({
+    recipient_id:post.user_id,
+    actor_id:currentUser.id,
+    type:"repost",
+    post_id:originalId,
+    body:"JEFE'd your post ✈️👑"
+   }),
+   db.from("notifications").insert({
+    recipient_id:currentUser.id,
+    actor_id:currentUser.id,
+    type:"repost_sent",
+    post_id:originalId,
+    body:"You JEFE'd "+(post.author_name||"a member")+"'s post. It's now shared to your feed! ✈️👑"
+   })
+  ]);
+  const failed=notices.filter(result=>result.error);
+  if(button){button.textContent="✓ JEFE'd";button.disabled=false;}
+  if(failed.length){
+   say("Your post was JEFE'd to your feed, but a notification couldn't be saved: "+failed.map(x=>x.error.message).join("; "));
+  }else{
+   say("You JEFE'd that post! 👑 You got a confirmation, and the original poster was notified.");
+  }
+  await Promise.all([loadFeed(),loadNotificationCount()]);
+ }catch(error){
+  if(button){button.disabled=false;button.textContent="✈️ JEFE IT";}
+  say((error.message||"JEFE IT failed.")+(error.code?" ["+error.code+"]":""));
  }
- if(post.user_id!==currentUser.id){
-  db.from("notifications").insert({recipient_id:post.user_id,actor_id:currentUser.id,type:"repost",post_id:originalId,body:"JEFE'd your post ✈️👑"}).then(()=>{});
- }
- button.textContent="✓ JEFE'd";
- say("You JEFE'd that post to your feed! ✈️👑");
- await loadFeed();
 }
 
 async function sharePost(post,target=post){
