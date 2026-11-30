@@ -2173,6 +2173,22 @@ async function sendJefeOneOffSignal(userId,kind){
   if(result!=="ok")throw new Error("Call response wasn't delivered ("+result+").");
  }finally{await db.removeChannel(channel);}
 }
+function waitForJefeIceGathering(peer,timeout=8000){
+ if(peer.iceGatheringState==="complete")return Promise.resolve();
+ return new Promise(resolve=>{
+  let settled=false;
+  const finish=()=>{
+   if(settled)return;
+   settled=true;
+   clearTimeout(timer);
+   peer.removeEventListener("icegatheringstatechange",onChange);
+   resolve();
+  };
+  const onChange=()=>{if(peer.iceGatheringState==="complete")finish();};
+  const timer=setTimeout(finish,timeout);
+  peer.addEventListener("icegatheringstatechange",onChange);
+ });
+}
 async function startJefeCall(mode){
  if(!activeConversationId||!currentUser){say("Open a member conversation before starting a call.");return;}
  if(jefeCallStarting||jefeCallState){say("A call is already starting or active.");return;}
@@ -2192,9 +2208,11 @@ async function startJefeCall(mode){
   jefeLocalStream.getTracks().forEach(t=>jefePeer.addTrack(t,jefeLocalStream));
   wireJefePeer();
   const offer=await jefePeer.createOffer();await jefePeer.setLocalDescription(offer);
+  await waitForJefeIceGathering(jefePeer);
+  const completeOffer=jefePeer.localDescription;
   const fromName=currentUser.user_metadata?.display_name||currentUser.email?.split("@")[0]||"a member";
-  await sendJefeSignal("offer",{description:offer,mode,fromName});
-  db.functions.invoke("jefe-call-push",{body:{to:peerId,mode,offer,fromName}}).then(({error})=>{
+  await sendJefeSignal("offer",{description:completeOffer,mode,fromName});
+  db.functions.invoke("jefe-call-push",{body:{to:peerId,mode,offer:completeOffer,fromName}}).then(({error})=>{
    if(error)console.warn("Background call alert was not sent:",error.message);
   }).catch(error=>console.warn("Background call alert was not sent:",error));
   showJefeCall("Calling "+activeConversationName+"…",mode);
