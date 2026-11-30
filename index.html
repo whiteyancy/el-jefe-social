@@ -48,7 +48,7 @@ button{background:#9b54dc;color:white;border:0;border-radius:9px;padding:11px 15
 .post-media{width:100%;max-height:480px;object-fit:contain;border-radius:12px;margin:12px 0;background:#09060e}
 .member{border-top:1px solid #49305f;padding:12px 0}.active-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c58aff;box-shadow:0 0 6px #c58aff,0 0 13px #9b54dc;vertical-align:middle;margin-right:7px;animation:jeffePulse 1.8s ease-in-out infinite}.active-label{font-size:12px;color:#d8b5ff;margin-left:8px}@keyframes jeffePulse{0%,100%{opacity:.65;box-shadow:0 0 5px #c58aff}50%{opacity:1;box-shadow:0 0 8px #c58aff,0 0 17px #9b54dc}}
 .call-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.call-actions button{flex:1}.call-overlay{position:fixed;inset:0;z-index:200;background:rgba(5,3,9,.96);display:none;align-items:center;justify-content:center;padding:18px}.call-overlay.active{display:flex}.call-card{width:min(520px,100%);background:#21152f;border:1px solid #8053a8;border-radius:18px;padding:18px;text-align:center}.call-video{width:100%;max-height:55vh;background:#09060e;border-radius:14px;object-fit:cover}.call-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}.message-friend{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #49305f;cursor:pointer}.message-friend:last-child{border-bottom:0}.message-friend .avatar{width:54px;height:54px;flex:0 0 54px}.message-friend-info{min-width:0;flex:1}.message-friend-name{font-weight:bold;color:#f0dcff}.message-friend-preview{font-size:13px;color:#bda9d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.message-friend-time{font-size:11px;color:#a996b8}.message-bubble{padding:10px 12px;border-radius:16px;margin:8px 0;overflow-wrap:anywhere;color:#fff;max-width:88%}.message-mine{background:#8b35d6;margin-left:12%;border-bottom-right-radius:5px}.message-theirs{background:#542477;margin-right:12%;border-bottom-left-radius:5px}
-.reaction-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.reaction-button{background:#30213f;border:1px solid #65418a;padding:8px 10px;font-size:15px;margin:0}.reaction-button.reaction-selected{background:#65418a;border-color:#d5a5ff;box-shadow:0 0 8px #9b54dc}
+.reaction-bar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.reaction-button{background:#30213f;border:1px solid #65418a;padding:8px 10px;font-size:15px;margin:0}.reaction-button.reaction-selected{background:#65418a;border-color:#d5a5ff;box-shadow:0 0 8px #9b54dc}.reaction-button:disabled,.post-action:disabled{opacity:.65;cursor:wait}.post-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.comment-reply{margin:5px 0 5px 42px;padding-left:10px;border-left:2px solid #65418a}.comment-actions{display:flex;gap:10px;align-items:center;padding:4px 8px;font-size:12px;color:#bda9d1}.comment-actions button{background:none;border:0;padding:3px;color:#cbb6df;font-size:12px;margin:0}
 .message-reaction-bar{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.message-reaction-button{background:rgba(20,10,30,.45);border:1px solid #a77acb;border-radius:16px;padding:4px 8px;font-size:13px;margin:0}.message-reaction-button.reaction-selected{background:#a45be0;border-color:#f0d7ff}
 .story-viewer{position:fixed;inset:0;z-index:100;background:rgba(6,3,10,.96);display:none;align-items:center;justify-content:center;padding:18px}
 .story-viewer.active{display:flex}
@@ -117,6 +117,8 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 let profileMap={};
+let feedLikes=[];
+let reactionBusy=new Set();
 let presenceChannel=null;
 let messageChannel=null;
 let activeUserIds=new Set();
@@ -977,6 +979,10 @@ async function loadFeed(){
  const {data:likesData,error:likesError}=await db.from("likes").select("post_id,user_id,reaction").in("post_id",postIds);
  if(likesError){feed.textContent="Couldn't load reactions: "+likesError.message;return;}
  const likes=likesData||[];
+ feedLikes=likes.map(l=>({...l}));
+ const {data:commentRows,error:commentCountError}=await db.from("comments").select("post_id").in("post_id",postIds);
+ if(commentCountError){feed.textContent="Couldn't load comment counts: "+commentCountError.message;return;}
+ const commentCounts={};(commentRows||[]).forEach(row=>commentCounts[row.post_id]=(commentCounts[row.post_id]||0)+1);
  const userIds=[...new Set([...posts.map(p=>p.user_id),...(originalRows||[]).map(p=>p.user_id),...likes.map(l=>l.user_id)])];
  const {data:profilesData,error:profilesError}=await db.from("profiles").select("id,display_name,username,bio,avatar_url").in("id",userIds);
  if(profilesError){feed.textContent="Couldn't load profiles: "+profilesError.message;return;}
@@ -1034,8 +1040,9 @@ async function loadFeed(){
    reactionButton.className="reaction-button"+(mine?" reaction-selected":"");
    reactionButton.textContent=emoji+" "+count;
    reactionButton.title=mine?"Remove your reaction":"React with "+emoji;
+   reactionButton.dataset.reaction=emoji;
    reactionButton.setAttribute("aria-pressed",String(mine));
-   reactionButton.onclick=()=>toggleReaction(target.id,emoji);
+   reactionButton.onclick=()=>toggleReaction(target.id,emoji,reactionButton);
    reactionBar.append(reactionButton);
    if(count){
     const whoButton=document.createElement("button");
@@ -1044,7 +1051,8 @@ async function loadFeed(){
     whoButton.title="See who reacted with "+emoji;
     whoButton.setAttribute("aria-label","See who reacted with "+emoji);
     whoButton.onclick=()=>{
-     const reactors=postLikes.filter(l=>(l.reaction||"💜")===emoji).map(l=>{
+     const currentLikes=feedLikes.filter(l=>l.post_id===target.id);
+     const reactors=currentLikes.filter(l=>(l.reaction||"💜")===emoji).map(l=>{
       const rp=profileMap[l.user_id]||{};
       return rp.display_name||rp.username||"EL JEFE member";
      });
@@ -1054,7 +1062,7 @@ async function loadFeed(){
    }
   });
   const commentButton=document.createElement("button");
-  commentButton.className="secondary";commentButton.textContent="Comments";
+  commentButton.className="secondary post-action";commentButton.textContent="💬 Comments · "+(commentCounts[target.id]||0);
   commentButton.onclick=()=>showComments(target.id,card);
   const sharePostButton=document.createElement("button");
   sharePostButton.className="secondary";sharePostButton.textContent="↗ Share";
@@ -1065,7 +1073,9 @@ async function loadFeed(){
   jefeItButton.title=jefeItButton.disabled?"Your own post":"Share this post to your feed";
   jefeItButton.onclick=()=>jefeIt(target,jefeItButton);
   sharePostButton.textContent="↗ Share link";
-  card.append(reactionBar,commentButton,jefeItButton,sharePostButton);
+  const actions=document.createElement("div");actions.className="post-actions";
+  actions.append(commentButton,jefeItButton,sharePostButton);
+  card.append(reactionBar,actions);
   card.id="post-"+post.id;
    card.dataset.targetPostId=target.id;
   if(!reposted&&post.user_id===currentUser.id){
@@ -1168,38 +1178,57 @@ async function sharePost(post,target=post){
   url:url.toString()
  };
  try{
-  if(navigator.share){
-   await navigator.share(shareData);
-   say("Post shared! 👑");
-   return;
-  }
-  if(navigator.clipboard&&window.isSecureContext){
-   await navigator.clipboard.writeText(url.toString());
-   say("Post link copied! Send it to your people. 💜");
-   return;
-  }
-  window.prompt("Copy this post link:",url.toString());
- }catch(e){
-  if(e?.name!=="AbortError")say("Couldn't share the post: "+(e?.message||String(e)));
- }
+  if(navigator.share){await navigator.share(shareData);say("Post shared! 👑");return;}
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(url.toString());say("Post link copied! Send it to your people. 💜");return;}
+  const temp=document.createElement("textarea");temp.value=url.toString();temp.setAttribute("readonly","");temp.style.position="fixed";temp.style.opacity="0";document.body.append(temp);temp.select();
+  const copied=document.execCommand("copy");temp.remove();
+  if(copied)say("Post link copied! Send it to your people. 💜");else window.prompt("Copy this post link:",url.toString());
+ }catch(e){if(e?.name!=="AbortError")say("Couldn't share the post: "+(e?.message||String(e)));}
 }
 
-async function toggleReaction(postId,reaction){
- const {data:existing,error:readError}=await db.from("likes").select("reaction").eq("post_id",postId).eq("user_id",currentUser.id).maybeSingle();
- if(readError){say(readError.message);return;}
+function paintReactionState(postId){
+ document.querySelectorAll('article.post[data-target-post-id="'+postId+'"]').forEach(card=>{
+  card.querySelectorAll(".reaction-button[data-reaction]").forEach(button=>{
+   const emoji=button.dataset.reaction;
+   const matching=feedLikes.filter(l=>l.post_id===postId&&(l.reaction||"💜")===emoji);
+   const mine=matching.some(l=>l.user_id===currentUser.id);
+   button.textContent=emoji+" "+matching.length;
+   button.classList.toggle("reaction-selected",mine);
+   button.setAttribute("aria-pressed",String(mine));
+   button.title=mine?"Remove your reaction":"React with "+emoji;
+  });
+ });
+}
+async function toggleReaction(postId,reaction,button){
+ if(!currentUser||reactionBusy.has(postId))return;
+ reactionBusy.add(postId);
+ const before=feedLikes.map(l=>({...l}));
+ const existing=feedLikes.find(l=>l.post_id===postId&&l.user_id===currentUser.id);
  if(existing&&(existing.reaction||"💜")===reaction){
-  const {error}=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
-  if(error){say(error.message);return;}
+  feedLikes=feedLikes.filter(l=>!(l.post_id===postId&&l.user_id===currentUser.id));
  }else if(existing){
-  const {error:deleteError}=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
-  if(deleteError){say(deleteError.message);return;}
-  const {error:insertError}=await db.from("likes").insert({post_id:postId,user_id:currentUser.id,reaction});
-  if(insertError){say(insertError.message);return;}
+  feedLikes=feedLikes.map(l=>l.post_id===postId&&l.user_id===currentUser.id?{...l,reaction}:l);
  }else{
-  const {error}=await db.from("likes").insert({post_id:postId,user_id:currentUser.id,reaction});
-  if(error){say(error.message);return;}
+  feedLikes=[...feedLikes,{post_id:postId,user_id:currentUser.id,reaction}];
  }
- await loadFeed();
+ paintReactionState(postId);
+ if(button)button.disabled=true;
+ let error=null;
+ if(existing&&(existing.reaction||"💜")===reaction){
+  ({error}=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id));
+ }else if(existing){
+  const result=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
+  error=result.error;
+  if(!error){const inserted=await db.from("likes").insert({post_id:postId,user_id:currentUser.id,reaction});error=inserted.error;}
+ }else{
+  ({error}=await db.from("likes").insert({post_id:postId,user_id:currentUser.id,reaction}));
+ }
+ if(error){
+  feedLikes=before;paintReactionState(postId);
+  say("Your reaction couldn't be saved: "+error.message);
+ }
+ if(button)button.disabled=false;
+ reactionBusy.delete(postId);
 }
 
 async function showComments(postId,card){
@@ -1208,58 +1237,82 @@ async function showComments(postId,card){
  const area=document.createElement("div");area.className="comments-area";
  area.textContent="Loading comments...";card.append(area);
  const {data:comments,error}=await db.from("comments").select("*").eq("post_id",postId).order("created_at");
- if(error){area.textContent=error.message;return;}
+ if(error){area.textContent="Couldn't load comments: "+error.message;return;}
  area.replaceChildren();
- const title=document.createElement("h4");title.className="comments-heading";title.textContent="Comments";area.append(title);
+ const title=document.createElement("h4");title.className="comments-heading";title.textContent="Comments · "+(comments||[]).length;area.append(title);
  const ids=[...new Set((comments||[]).map(c=>c.user_id))];
  let names={};
  if(ids.length){
   const {data:profiles}=await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids);
   (profiles||[]).forEach(p=>names[p.id]={name:p.display_name||p.username||"Member",avatar:p.avatar_url||""});
  }
- (comments||[]).forEach(comment=>{
-  const item=document.createElement("div");item.className="comment";
+ const topLevel=(comments||[]).filter(c=>!c.parent_comment_id);
+ const children=(comments||[]).filter(c=>c.parent_comment_id);
+ const renderComment=(comment,depth=0)=>{
+  const item=document.createElement("div");item.className="comment"+(depth?" comment-reply":"");
   const profile=names[comment.user_id]||{name:"EL JEFE member",avatar:""};
   const avatar=document.createElement("img");avatar.className="comment-avatar";avatar.alt="";avatar.src=profile.avatar||"";
   const main=document.createElement("div");main.className="comment-main";
   const bubble=document.createElement("div");bubble.className="comment-bubble";
   const author=document.createElement("strong");author.className="comment-author";author.textContent=profile.name;
   const body=document.createElement("div");renderJefeRichMedia(body,comment.content);
-  bubble.append(author,body);main.append(bubble);item.append(avatar,main);
+  bubble.append(author,body);main.append(bubble);
+  const actions=document.createElement("div");actions.className="comment-actions";
+  const reply=document.createElement("button");reply.type="button";reply.textContent="Reply";
+  reply.onclick=()=>{
+   const prior=item.querySelector(".reply-composer");if(prior){prior.remove();return;}
+   const form=document.createElement("div");form.className="comment-composer reply-composer";
+   const input=document.createElement("input");input.placeholder="Reply to "+profile.name+"…";input.maxLength=1000;
+   const send=document.createElement("button");send.type="button";send.textContent="Send";
+   send.onclick=async()=>{
+    const content=input.value.trim();if(!content)return;
+    send.disabled=true;send.textContent="Sending…";
+    const {error}=await db.from("comments").insert({post_id:postId,user_id:currentUser.id,parent_comment_id:comment.id,content});
+    if(error){say("Couldn't send reply: "+error.message+(error.message.toLowerCase().includes("parent_comment_id")?" — apply the EL JEFE post interactions migration in Supabase first.":""));send.disabled=false;send.textContent="Send";return;}
+    say("Reply posted 💜");area.remove();await showComments(postId,card);
+   };
+   form.append(input,send);item.append(form);input.focus();
+  };
+  actions.append(reply);
   if(comment.user_id===currentUser.id){
-   const remove=document.createElement("button");remove.className="secondary";remove.textContent="🗑️ Delete comment";
+   const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";
    remove.onclick=async()=>{
     if(!confirm("Delete this comment? This can't be undone."))return;
     remove.disabled=true;remove.textContent="Deleting…";
     const {error}=await db.from("comments").delete().eq("id",comment.id).eq("user_id",currentUser.id);
-    if(error){say("Couldn't delete comment: "+error.message);remove.disabled=false;remove.textContent="🗑️ Delete comment";return;}
-    say("Comment deleted.");
-    area.remove();
-    await showComments(postId,card);
+    if(error){say("Couldn't delete comment: "+error.message);remove.disabled=false;remove.textContent="Delete";return;}
+    say("Comment deleted.");area.remove();await showComments(postId,card);
    };
-   item.append(remove);
+   actions.append(remove);
   }
-  area.append(item);
- });
+  main.append(actions);item.append(avatar,main);
+  const replies=children.filter(child=>child.parent_comment_id===comment.id);
+  replies.forEach(child=>item.append(renderComment(child,depth+1)));
+  return item;
+ };
+ if(!topLevel.length)area.append(Object.assign(document.createElement("p"),{className:"small",textContent:"No comments yet. Start the conversation."}));
+ topLevel.forEach(comment=>area.append(renderComment(comment)));
  const composer=document.createElement("div");composer.className="comment-composer";
- const input=document.createElement("input");input.placeholder="Write a comment...";
+ const input=document.createElement("input");input.placeholder="Write a comment…";input.maxLength=1000;
  const gifInput=document.createElement("input");gifInput.type="file";gifInput.accept="image/gif";gifInput.hidden=true;
  const gifButton=document.createElement("button");gifButton.type="button";gifButton.className="secondary";gifButton.textContent="GIF";gifButton.onclick=()=>gifInput.click();
  const gifLabel=document.createElement("span");gifLabel.className="small";gifLabel.textContent="No GIF selected";
  gifInput.onchange=()=>{gifLabel.textContent=gifInput.files[0]?.name||"No GIF selected";};
- const send=document.createElement("button");send.textContent="Comment";
+ const send=document.createElement("button");send.type="button";send.textContent="Comment";
  send.onclick=async()=>{
-  let content=input.value.trim();
-  const gif=gifInput.files[0];
+  let content=input.value.trim();const gif=gifInput.files[0];
   if(!content&&!gif){say("Write a comment or choose a GIF.");return;}
-  if(gif){const url=await uploadJefeGif(gif);if(!url)return;content+=(content?"\n":"")+"[[JEFE_GIF:"+url+"]]";}
+  send.disabled=true;send.textContent="Posting…";
+  if(gif){const url=await uploadJefeGif(gif);if(!url){send.disabled=false;send.textContent="Comment";return;}content+=(content?"\n":"")+"[[JEFE_GIF:"+url+"]]";}
   const {error}=await db.from("comments").insert({post_id:postId,user_id:currentUser.id,content});
-  if(error){say(error.message);return;}
-  say("Comment added!");
-  area.remove();
-  await showComments(postId,card);
+  if(error){say("Couldn't add comment: "+error.message);send.disabled=false;send.textContent="Comment";return;}
+  say("Comment added! 💜");area.remove();await loadFeed();
+  const refreshed=document.getElementById("post-"+card.id.replace("post-",""));
+  const targetCard=refreshed||document.querySelector('article.post[data-target-post-id="'+postId+'"]');
+  if(targetCard)await showComments(postId,targetCard);
  };
  composer.append(input,gifButton,send);area.append(composer,gifInput,gifLabel);
+ input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();send.click();}});
 }
 
 
