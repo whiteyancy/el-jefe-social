@@ -581,7 +581,7 @@ async function loadJefeActivity(){
 
 async function loadProfile(){
  const {data,error}=await db.from("profiles")
- .select("id,username,display_name,bio,avatar_url,cover_photo_url,headline,pronouns,location,website")
+ .select("id,username,display_name,bio,avatar_url,cover_photo_url,profile_wallpaper_url,favorite_songs,headline,pronouns,location,website")
  .eq("id",currentUser.id).maybeSingle();
  if(error){say("Profile loading issue: "+error.message);return;}
  const p=data||{};
