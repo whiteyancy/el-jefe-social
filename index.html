@@ -2124,8 +2124,18 @@ async function toggleFollow(id,isFollowing,button){
   say("Couldn't "+(isFollowing?"unfollow":"follow")+" this member: "+result.error.message);
   return;
  }
+ let notificationError=null;
+ if(!isFollowing&&id!==currentUser.id){
+  const {error}=await db.from("notifications").insert({
+   recipient_id:id,
+   actor_id:currentUser.id,
+   type:"follow",
+   body:"started following you 👑"
+  });
+  notificationError=error;
+ }
  if(button){button.disabled=false;button.textContent=isFollowing?"Follow":"Unfollow";}
- say(isFollowing?"You're no longer following this member.":"✓ You're now following this member!");
+ say(isFollowing?"You're no longer following this member.":notificationError?"You're following this member, but their notification couldn't be sent: "+notificationError.message:"✓ You're now following this member! They'll get a notification.");
  await loadMembers();
 }
 
