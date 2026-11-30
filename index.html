@@ -1062,7 +1062,7 @@ async function loadFeed(){
    }
   });
   const commentButton=document.createElement("button");
-  commentButton.className="secondary post-action";commentButton.textContent="💬 Comments · "+(commentCounts[target.id]||0);
+  commentButton.className="secondary post-action";commentButton.dataset.count=String(commentCounts[target.id]||0);commentButton.textContent="💬 Comments · "+commentButton.dataset.count;
   commentButton.onclick=()=>showComments(target.id,card);
   const sharePostButton=document.createElement("button");
   sharePostButton.className="secondary";sharePostButton.textContent="↗ Share";
@@ -1306,10 +1306,10 @@ async function showComments(postId,card){
   if(gif){const url=await uploadJefeGif(gif);if(!url){send.disabled=false;send.textContent="Comment";return;}content+=(content?"\n":"")+"[[JEFE_GIF:"+url+"]]";}
   const {error}=await db.from("comments").insert({post_id:postId,user_id:currentUser.id,content});
   if(error){say("Couldn't add comment: "+error.message);send.disabled=false;send.textContent="Comment";return;}
-  say("Comment added! 💜");area.remove();await loadFeed();
-  const refreshed=document.getElementById("post-"+card.id.replace("post-",""));
-  const targetCard=refreshed||document.querySelector('article.post[data-target-post-id="'+postId+'"]');
-  if(targetCard)await showComments(postId,targetCard);
+  say("Comment added! 💜");
+  const countButton=card.querySelector(".post-action");
+  if(countButton){const next=Number(countButton.dataset.count||0)+1;countButton.dataset.count=String(next);countButton.textContent="💬 Comments · "+next;}
+  area.remove();await showComments(postId,card);
  };
  composer.append(input,gifButton,send);area.append(composer,gifInput,gifLabel);
  input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();send.click();}});
