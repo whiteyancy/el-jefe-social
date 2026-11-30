@@ -255,7 +255,7 @@ function jefeNotificationTime(value){
 }
 function jefeNotificationKind(type){
  const kinds={
-  like:["❤️","Like"],comment:["💬","Comment"],follow:["👤","New follower"],follow_sent:["➕","Following"],
+  like:["❤️","Like"],comment:["💬","Comment"],follow:["👤","New follower"],follow_sent:["➕","Following"],circle_added:["💜","My Circle"],circle_included:["💜","Added to a Circle"],
   message:["✉️","Message"],mention:["📣","Mention"],repost:["✈️","JEFE IT"],
   reply:["↩️","Reply"],tag:["🏷️","Tag"]
  };
@@ -1699,9 +1699,23 @@ async function leaveCommunity(id){
  if(error){say("Couldn't leave community: "+error.message);return;}say("You left the community.");await loadCommunities();
 }
 async function addToMyCircle(userId,name){
+ if(!currentUser)return;
  if(userId===currentUser.id)return;
- const {error}=await db.from("jefe_circle_members").upsert({owner_id:currentUser.id,member_id:userId},{onConflict:"owner_id,member_id"});
- if(error){say("Couldn't add "+name+" to My Circle: "+error.message+" — run the Phase 2 SQL migration.");return;}say(name+" added to My Circle 💜");
+ const {data:addedRows,error}=await db.from("jefe_circle_members").upsert(
+  {owner_id:currentUser.id,member_id:userId},
+  {onConflict:"owner_id,member_id",ignoreDuplicates:true}
+ ).select("owner_id,member_id");
+ if(error){say("Couldn't add "+name+" to My Circle: "+error.message+" — run the Phase 2 SQL migration.");return;}
+ if(!addedRows||!addedRows.length){say(name+" is already in your My Circle.");return;}
+ const notices=await db.from("notifications").insert([
+  {recipient_id:currentUser.id,actor_id:currentUser.id,type:"circle_added",body:"You added "+name+" to your My Circle 💜"},
+  {recipient_id:userId,actor_id:currentUser.id,type:"circle_included",body:"You were added to "+(currentUser.user_metadata?.display_name||currentUser.email||"a member")+"'s My Circle 💜"}
+ ]);
+ if(notices.error){
+  say(name+" was added to your My Circle, but the notifications couldn't be sent: "+notices.error.message);
+  return;
+ }
+ say(name+" added to My Circle 💜 You and "+name+" have both been notified.");
 }
 async function removeFromMyCircle(userId,name){
  const {error}=await db.from("jefe_circle_members").delete().eq("owner_id",currentUser.id).eq("member_id",userId);
