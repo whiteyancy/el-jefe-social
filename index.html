@@ -563,7 +563,7 @@ async function openPublicProfile(userId){
  const panel=document.createElement("div");panel.className="panel";panel.style.maxWidth="680px";panel.style.margin="20px auto";
  if(p.profile_wallpaper_url){panel.style.backgroundImage="linear-gradient(rgba(17,9,25,.82),rgba(17,9,25,.9)),url("+JSON.stringify(p.profile_wallpaper_url)+")";panel.style.backgroundSize="cover";panel.style.backgroundPosition="center";}
  const cover=document.createElement("div");cover.className="profile-cover";if(p.cover_photo_url)cover.style.backgroundImage="url("+JSON.stringify(p.cover_photo_url)+")";panel.append(cover);
- if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";panel.append(img);}
+ if(p.avatar_url){const img=prepareJefeLazyMedia(document.createElement("img"));img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";panel.append(img);}
  const heading=document.createElement("h2");heading.textContent=p.display_name||p.username||"EL JEFE member";
  const handle=document.createElement("p");handle.className="small";handle.textContent=p.username?"@"+p.username:"";
  const headline=document.createElement("p");headline.className="profile-bio";headline.textContent=p.headline||"";
@@ -599,7 +599,7 @@ async function openPublicProfile(userId){
   const card=document.createElement("div");card.className="post";
   const body=document.createElement("p");body.className="post-content";body.textContent=post.content||"";
   card.append(body);
-  if(post.image_url){const media=post.media_type==="video"?document.createElement("video"):document.createElement("img");media.src=post.image_url;media.className="post-media";if(media.tagName==="VIDEO"){media.controls=true;media.playsInline=true;}card.append(media);}
+  if(post.image_url){const media=prepareJefeLazyMedia(post.media_type==="video"?document.createElement("video"):document.createElement("img"));media.src=post.image_url;media.className="post-media";if(media.tagName==="VIDEO"){media.controls=true;media.playsInline=true;}card.append(media);}
   const date=document.createElement("div");date.className="post-date";date.textContent=new Date(post.created_at).toLocaleString();card.append(date);panel.append(card);
  });
  modal.append(panel);window.scrollTo({top:0,behavior:"smooth"});
@@ -1091,7 +1091,7 @@ async function showFollowList(userId,kind){
   (people||[]).forEach(person=>{
    const row=document.createElement("div");row.className="member";row.style.cursor="pointer";
    const name=document.createElement("strong");name.textContent=(person.display_name||person.username||"Member")+(person.username?" @"+person.username:"");
-   if(person.avatar_url){const img=document.createElement("img");img.src=person.avatar_url;img.className="avatar";img.alt="";row.append(img);}
+   if(person.avatar_url){const img=prepareJefeLazyMedia(document.createElement("img"));img.src=person.avatar_url;img.className="avatar";img.alt="";row.append(img);}
    row.append(name);row.onclick=()=>{modal.remove();openPublicProfile(person.id);};panel.append(row);
   });
  }
@@ -1213,7 +1213,7 @@ function renderJefeRichMedia(container,content){
  let cursor=0,match;
  while((match=pattern.exec(text))){
   if(match.index>cursor)container.append(document.createTextNode(text.slice(cursor,match.index)));
-  const img=document.createElement("img");img.src=match[1];img.alt="Animated GIF";img.loading="lazy";img.style.cssText="display:block;max-width:100%;max-height:320px;border-radius:10px;margin:8px 0";
+  const img=prepareJefeLazyMedia(document.createElement("img"));img.src=match[1];img.alt="Animated GIF";img.loading="lazy";img.style.cssText="display:block;max-width:100%;max-height:320px;border-radius:10px;margin:8px 0";
   container.append(img);cursor=pattern.lastIndex;
  }
  if(cursor<text.length)container.append(document.createTextNode(text.slice(cursor)));
@@ -1518,7 +1518,7 @@ async function loadFeed(){
   const card=document.createElement("article");
   card.className="post";
   if(p.avatar_url){
-   const avatar=document.createElement("img");
+   const avatar=prepareJefeLazyMedia(document.createElement("img"));
    avatar.src=p.avatar_url;avatar.className="avatar";avatar.alt="Profile picture";
    card.append(avatar);
   }
@@ -1541,7 +1541,7 @@ async function loadFeed(){
    if(target.media_type==="video"){
     media=document.createElement("video");media.controls=true;media.playsInline=true;
    }else{
-    media=document.createElement("img");media.alt="Post image";
+    media=prepareJefeLazyMedia(document.createElement("img"));media.alt="Post image";
    }
    media.src=target.image_url;
    media.className="post-media";
@@ -1923,7 +1923,7 @@ async function loadMembers(){
  if(!filtered.length){box.textContent="No members found yet.";return;}
  filtered.forEach(p=>{
   const item=document.createElement("div");item.className="member";
-  if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";item.append(img);}
+  if(p.avatar_url){const img=prepareJefeLazyMedia(document.createElement("img"));img.src=p.avatar_url;img.className="avatar";img.alt="Profile picture";item.append(img);}
   const name=document.createElement("strong");name.textContent=(p.display_name||"Member")+" @"+(p.username||"");
   if(myCircle.has(p.id)){const circleCheck=document.createElement("span");circleCheck.className="my-circle-check";circleCheck.textContent="✓";circleCheck.setAttribute("aria-label","In My Circle");circleCheck.title="In My Circle";name.append(circleCheck);}
   const presence=document.createElement("span");presence.className="active-label";
@@ -2039,7 +2039,7 @@ async function loadMyCircle(){
  box.replaceChildren();
  (results[0].data||[]).filter(p=>!results[1].has(p.id)).forEach(p=>{
   const row=document.createElement("div");row.className="message-friend";
-  if(p.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
+  if(p.avatar_url){const img=prepareJefeLazyMedia(document.createElement("img"));img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
   const info=document.createElement("div");info.className="message-friend-info";
   const n=document.createElement("div");n.className="message-friend-name";n.textContent=p.display_name||p.username||"Member";
   const bio=document.createElement("div");bio.className="message-friend-preview";bio.textContent=p.bio||"In your circle";info.append(n,bio);row.append(info);
@@ -2081,7 +2081,7 @@ async function searchMessageMembers(){
  if(!visible.length){box.textContent="No members found.";return;}
  visible.forEach(p=>{
   const row=document.createElement("div");row.className="message-friend";
-  if(p.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
+  if(p.avatar_url){const img=prepareJefeLazyMedia(document.createElement("img"));img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
   const info=document.createElement("div");info.className="message-friend-info";
   const name=document.createElement("div");name.className="message-friend-name";name.textContent=p.display_name||p.username||"Member";
   const user=document.createElement("div");user.className="message-friend-preview";user.textContent="@"+(p.username||"");
@@ -2343,7 +2343,7 @@ async function loadMessageFriends(){
   return tb.localeCompare(ta)||(a.display_name||a.username||"").localeCompare(b.display_name||b.username||"");
  }).forEach(p=>{
   const row=document.createElement("div");row.className="message-friend";
-  if(p.avatar_url){const img=document.createElement("img");img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
+  if(p.avatar_url){const img=prepareJefeLazyMedia(document.createElement("img"));img.className="avatar";img.src=p.avatar_url;img.alt="";row.append(img);}
   const info=document.createElement("div");info.className="message-friend-info";
   const name=document.createElement("div");name.className="message-friend-name";name.textContent=p.display_name||p.username||"Member";
   const last=latest[p.id];
