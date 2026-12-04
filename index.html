@@ -1428,7 +1428,7 @@ async function loadJefeShorts(){
   heading.textContent=(creator.display_name||creator.username||"EL JEFE member")+(creator.username?" @"+creator.username:"");
   card.append(heading);
   const video=document.createElement("video");video.className="short-video";
-  video.src=post.image_url;video.controls=true;video.playsInline=true;video.muted=true;video.loop=true;video.preload="metadata";
+  video.dataset.src=post.image_url;video.controls=true;video.playsInline=true;video.muted=true;video.loop=true;video.preload="none";
   video.setAttribute("aria-label","Short video by "+(creator.display_name||creator.username||"EL JEFE member"));
   card.append(video);
   if(post.content){const caption=document.createElement("div");caption.className="short-caption";caption.textContent=post.content;card.append(caption);}
@@ -1455,6 +1455,7 @@ async function loadJefeShorts(){
    entries.forEach(entry=>{
     const video=entry.target;
     if(entry.isIntersecting&&entry.intersectionRatio>=0.6){
+     if(!video.src&&video.dataset.src){video.src=video.dataset.src;video.load();}
      const play=video.play();if(play&&typeof play.catch==="function")play.catch(()=>{});
      if(video.dataset.viewRecorded!=="true"&&!viewTimers.has(video)){
       const timer=setTimeout(async()=>{
