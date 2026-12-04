@@ -2518,38 +2518,48 @@ async function sendMessage(){
 async function toggleFollow(id,isFollowing,button){
  if(!currentUser)return;
  if(button){button.disabled=true;button.textContent=isFollowing?"Unfollowing…":"Following…";}
- let result;
- if(isFollowing){
-  result=await db.from("follows").delete().eq("follower_id",currentUser.id).eq("following_id",id);
- }else{
-  result=await db.from("follows").insert({follower_id:currentUser.id,following_id:id});
- }
- if(result.error){
+ try{
+  let result,alreadyFollowing=false;
+  if(isFollowing){
+   result=await db.from("follows").delete().eq("follower_id",currentUser.id).eq("following_id",id);
+  }else{
+   const existing=await db.from("follows").select("follower_id").eq("follower_id",currentUser.id).eq("following_id",id).maybeSingle();
+   if(existing.error)throw existing.error;
+   if(existing.data){
+    alreadyFollowing=true;
+   }else{
+    result=await db.from("follows").insert({follower_id:currentUser.id,following_id:id});
+    if(result.error&&result.error.code==="23505"){
+     alreadyFollowing=true;
+    }else if(result.error){
+     throw result.error;
+    }
+   }
+  }
+  if(result&&result.error)throw result.error;
+  if(!isFollowing&&!alreadyFollowing&&id!==currentUser.id){
+   const targetNotice=await db.from("notifications").insert({
+    recipient_id:id,
+    actor_id:currentUser.id,
+    type:"follow",
+    body:"started following you 👑"
+   });
+   const ownNotice=await db.from("notifications").insert({
+    recipient_id:currentUser.id,
+    actor_id:currentUser.id,
+    type:"follow_sent",
+    body:"You are now following this member."
+   });
+   if(targetNotice.error)throw new Error("Follow saved, but the member notification failed: "+targetNotice.error.message);
+   if(ownNotice.error)throw new Error("Follow saved, but your confirmation notification failed: "+ownNotice.error.message);
+  }
+  if(button){button.disabled=false;button.textContent=isFollowing?"Follow":"Unfollow";}
+  say(isFollowing?"You're no longer following this member.":alreadyFollowing?"You're already following this member.":"✓ You're now following this member!");
+  await loadMembers();
+ }catch(error){
   if(button){button.disabled=false;button.textContent=isFollowing?"Unfollow":"Follow";}
-  say("Couldn't "+(isFollowing?"unfollow":"follow")+" this member: "+result.error.message);
-  return;
+  say("Couldn't "+(isFollowing?"unfollow":"follow")+" this member: "+(error&&error.message?error.message:"Please try again."));
  }
- let notificationError=null,confirmationError=null;
- if(!isFollowing&&id!==currentUser.id){
-  const targetNotice=await db.from("notifications").insert({
-   recipient_id:id,
-   actor_id:currentUser.id,
-   type:"follow",
-   body:"started following you 👑"
-  });
-  notificationError=targetNotice.error;
-  const ownNotice=await db.from("notifications").insert({
-   recipient_id:currentUser.id,
-   actor_id:currentUser.id,
-   type:"follow_sent",
-   body:"You are now following this member."
-  });
-  confirmationError=ownNotice.error;
- }
- if(button){button.disabled=false;button.textContent=isFollowing?"Follow":"Unfollow";}
- const followMessage=notificationError?"You're following this member, but their notification couldn't be sent: "+notificationError.message:confirmationError?"You're following this member, but your confirmation notification couldn't be saved: "+confirmationError.message:"✓ You're now following this member! Both notification updates have been sent.";
- say(isFollowing?"You're no longer following this member.":followMessage);
- await loadMembers();
 }
 
 window.runJefeAI = function(mode){
