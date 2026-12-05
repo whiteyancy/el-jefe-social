@@ -910,7 +910,7 @@ async function uploadAvatar(){
  file=await optimizeJefeImage(file,800,800,.82);
  const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
  say("Uploading profile picture...");
- const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type});
+ const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type,cacheControl:"31536000"});
  if(error){say("Upload failed: "+error.message);return;}
  const {data}=db.storage.from("avatars").getPublicUrl(path);
  const {error:updateError}=await db.from("profiles").update({avatar_url:data.publicUrl}).eq("id",currentUser.id);
@@ -947,7 +947,7 @@ async function uploadCoverPhoto(){
  if(button){button.disabled=true;button.textContent="Uploading…";}
  if(status)status.textContent="Uploading your cover photo…";
  say("Uploading your cover photo…");
- const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type});
+ const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type,cacheControl:"31536000"});
  if(error){
   if(button){button.disabled=false;button.textContent="Upload cover photo";}
   if(status)status.textContent="Upload failed. Your previous cover photo is still saved.";
@@ -975,7 +975,7 @@ async function uploadProfileWallpaper(){
  file=await optimizeJefeImage(file,1600,1200,.78);
  const path=currentUser.id+"/wallpaper-"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
  say("Uploading your profile wallpaper…");
- const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type});
+ const {error}=await db.storage.from("avatars").upload(path,file,{contentType:file.type,cacheControl:"31536000"});
  if(error){say("Wallpaper upload failed: "+error.message);return;}
  const {data}=db.storage.from("avatars").getPublicUrl(path);
  const {error:updateError}=await db.from("profiles").update({profile_wallpaper_url:data.publicUrl}).eq("id",currentUser.id);
@@ -1162,7 +1162,7 @@ function setMediaPreview(file){
  mediaPreviewUrl=URL.createObjectURL(file);
  let media;
  if(file.type.startsWith("video/")){
-  media=document.createElement("video");media.controls=true;media.playsInline=true;media.muted=true;
+  media=document.createElement("video");media.controls=true;media.playsInline=true;media.preload="none";media.muted=true;
  }else{
   media=document.createElement("img");media.alt="Preview of your filtered photo";
  }
@@ -1202,7 +1202,7 @@ async function uploadJefeGif(file){
  if(file.size>15*1024*1024){say("GIFs must be under 15 MB.");return null;}
  const path=currentUser.id+"/gifs/"+crypto.randomUUID()+".gif";
  say("Uploading GIF…");
- const {error}=await db.storage.from("posts").upload(path,file,{contentType:"image/gif"});
+ const {error}=await db.storage.from("posts").upload(path,file,{contentType:"image/gif",cacheControl:"31536000"});
  if(error){say("GIF upload failed: "+error.message);return null;}
  return db.storage.from("posts").getPublicUrl(path).data.publicUrl;
 }
@@ -1237,7 +1237,7 @@ async function createPost(){
    mediaType=file.type.startsWith("video/")?"video":"image";
    const path=currentUser.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
    say("Uploading your media… Please wait. Don't tap Publish again.");
-   const {error:uploadError}=await db.storage.from("posts").upload(path,file);
+   const {error:uploadError}=await db.storage.from("posts").upload(path,file,{cacheControl:"31536000"});
    if(uploadError){say("Upload failed: "+uploadError.message);return;}
    mediaUrl=db.storage.from("posts").getPublicUrl(path).data.publicUrl;
   }else{
@@ -1289,10 +1289,10 @@ async function publishStory(){
  const musicPath=music?currentUser.id+"/"+id+"/music-"+safeName(music):null;
  try{
   say("Uploading your story…");
-  let up=await db.storage.from("stories").upload(mediaPath,optimizedMedia,{upsert:false,contentType:optimizedMedia.type});
+  let up=await db.storage.from("stories").upload(mediaPath,optimizedMedia,{upsert:false,contentType:optimizedMedia.type,cacheControl:"31536000"});
   if(up.error)throw up.error;
   if(musicPath){
-   up=await db.storage.from("stories").upload(musicPath,music,{upsert:false});
+   up=await db.storage.from("stories").upload(musicPath,music,{upsert:false,cacheControl:"31536000"});
    if(up.error)throw up.error;
   }
   const {error}=await db.from("stories").insert({
@@ -1540,7 +1540,7 @@ async function loadFeed(){
   if(target.image_url){
    let media;
    if(target.media_type==="video"){
-    media=document.createElement("video");media.controls=true;media.playsInline=true;
+    media=document.createElement("video");media.controls=true;media.playsInline=true;media.preload="none";
    }else{
     media=prepareJefeLazyMedia(document.createElement("img"));media.alt="Post image";
    }
